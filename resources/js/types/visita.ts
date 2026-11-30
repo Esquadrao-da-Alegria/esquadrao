@@ -38,7 +38,7 @@ export interface Visita {
     updated_at?: string;
     hospital?: Hospital;
     alaUnidade?: AlaHospital | null;
-    criadoPor?: User;
+    criado_por?: Pick<User, 'id' | 'name'> | null;
     lider?: User | null;
     participantes?: VisitaParticipante[];
 }

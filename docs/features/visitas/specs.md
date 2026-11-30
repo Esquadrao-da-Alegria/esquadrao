@@ -274,7 +274,7 @@ import type { Visita, VisitaStatus, VisitaParticipante } from '@/types';
 | `updated_at` | `string` | não | Auditoria. |
 | `hospital` | `Hospital` | não | Relacionamento eager-loaded. |
 | `alaUnidade` | `AlaHospital \| null` | não | Relacionamento eager-loaded (`alaUnidade()`). |
-| `criadoPor` | `User` | não | Relacionamento eager-loaded (`criadoPor()`). |
+| `criado_por` | `{ id, name } \| null` | não | Quem cadastrou a visita (`criadoPor()`), carregado só com `id` e `name`. |
 | `lider` | `User \| null` | não | Relacionamento eager-loaded (`lider()`). |
 | `participantes` | `VisitaParticipante[]` | não | Relacionamento eager-loaded (`participantes()`). |
 
@@ -295,7 +295,7 @@ import type { Visita, VisitaStatus, VisitaParticipante } from '@/types';
 
 ### Convenções frontend
 
-- **Colunas** do banco permanecem em `snake_case` (`hospital_id`, `inicio_em`); **relacionamentos** serializados pelo Laravel/Inertia usam `camelCase` (`criadoPor`, `alaUnidade`), espelhando os nomes dos métodos Eloquent.
+- **Colunas** do banco permanecem em `snake_case` (`hospital_id`, `inicio_em`). **Relacionamentos** também chegam em `snake_case`, porque o Laravel converte o nome do método Eloquent na serialização: `criadoPor()` vira `criado_por` e `alaUnidade()` vira `ala_unidade`.
 - **Datas** chegam como `string` (ISO 8601), não como `Date` — converter no componente quando necessário.
 - Campos de relacionamento são opcionais na interface: só existem quando o controller faz eager load.
 - Ao alterar enums PHP, atualizar o union type correspondente em `index.d.ts` e esta seção.
@@ -530,6 +530,17 @@ Página `/visitas` com calendário mensal de visitas para usuários autenticados
 - **Voltar** retorna ao passo 1
 - Estado `enviando` evita double-submit
 - Ao fechar modal, passo reseta para detalhes
+
+### Modal de detalhes — dados do cadastro
+
+Qualquer usuário que abre os detalhes da visita, pelo calendário ou pela lista, vê o card **Dados do cadastro**. Ele mostra quando e por quem a visita foi registrada, para consultar a ordem dos agendamentos sem depender da diretoria. A informação é só consultiva: não define prioridade nem resolve conflitos.
+
+- **Cadastrada no sistema em:** `created_at`, no fuso `America/Sao_Paulo`, com segundos (ex.: `24/11/2026 às 14:32:07`), para distinguir agendamentos feitos no mesmo minuto.
+- **Cadastrada por:** nome de `criado_por`, separado do líder. Não expõe e-mail nem outros dados do usuário.
+- Editar a visita, trocar o líder ou alterar participantes não muda `created_at` nem `criado_por_id`.
+- **Visita importada** (`origem` diferente de `sistema`): mostra só o aviso de que a data e o responsável do agendamento original não estão disponíveis, porque a data de entrada no sistema não prova quando a visita foi marcada.
+- **Cadastro retroativo** (`created_at` posterior a `inicio_em`): mostra os dados e o aviso "Cadastro feito após a data da visita."
+- Sem data ou sem criador: exibe "Não informado".
 
 ---
 
