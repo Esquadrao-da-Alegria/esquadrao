@@ -2,6 +2,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowUpRight,
+    ClipboardList,
     FileText,
     TriangleAlert,
     UserPlus,
@@ -61,6 +62,14 @@ const Show: FC<Props> = ({ visita, onFechar, abrirInscricao = false }) => {
     const visitaAgendada = visita?.status === 'agendada';
     const dataFimPassou = visita ? new Date(visita.fim_em) < new Date() : false;
     const podeCancelarVisita = Boolean(eh_administrador || ehLider);
+    const cadastroImportado = visita ? visita.origem !== 'sistema' : false;
+    const dataCadastro = visita?.created_at
+        ? new Date(visita.created_at)
+        : null;
+    const cadastroRetroativo =
+        visita && dataCadastro
+            ? dataCadastro > new Date(visita.inicio_em)
+            : false;
 
     useEffect(() => {
         if (visita !== null && abrirInscricao) {
@@ -142,6 +151,21 @@ const Show: FC<Props> = ({ visita, onFechar, abrirInscricao = false }) => {
         });
     const formatarHora = (d: Date) =>
         d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const formatarDataHoraCadastro = (d: Date) => {
+        const data = d.toLocaleDateString('pt-BR', {
+            timeZone: 'America/Sao_Paulo',
+        });
+        const hora = d.toLocaleTimeString('pt-BR', {
+            timeZone: 'America/Sao_Paulo',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+        });
+        return `${data} às ${hora}`;
+    };
+    const dataCadastroFormatada = dataCadastro
+        ? formatarDataHoraCadastro(dataCadastro)
+        : null;
 
     return (
         <Modal
@@ -272,6 +296,52 @@ const Show: FC<Props> = ({ visita, onFechar, abrirInscricao = false }) => {
                             </div>
                         )}
                     </dl>
+
+                    <hr className="my-3 border-gray-200" />
+
+                    <div>
+                        <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900">
+                            <ClipboardList className="size-4" aria-hidden />
+                            Dados do cadastro
+                        </h3>
+                        <div className="rounded-xl border border-amber-100 bg-amber-50/30 p-4 text-sm">
+                            {cadastroImportado ? (
+                                <p className="text-sm text-gray-500">
+                                    Visita importada: data e responsável do
+                                    agendamento original não disponíveis.
+                                </p>
+                            ) : (
+                                <>
+                                    <dl className="space-y-3 text-sm">
+                                        <div>
+                                            <dt className="text-xs font-medium text-gray-400 uppercase">
+                                                Cadastrada no sistema em
+                                            </dt>
+                                            <dd className="mt-0.5 text-gray-700">
+                                                {dataCadastroFormatada ??
+                                                    'Não informado'}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-xs font-medium text-gray-400 uppercase">
+                                                Cadastrada por
+                                            </dt>
+                                            <dd className="mt-0.5 text-gray-700">
+                                                {visita.criado_por?.name ??
+                                                    'Não informado'}
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                    {cadastroRetroativo && (
+                                        <p className="mt-3 text-xs text-amber-700">
+                                            Cadastro feito após a data da
+                                            visita.
+                                        </p>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                    </div>
 
                     <hr className="my-3 border-gray-200" />
 

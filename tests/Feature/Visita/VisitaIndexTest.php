@@ -89,6 +89,31 @@ class VisitaIndexTest extends TestCase
         }
     }
 
+    public function test_expoe_dados_do_cadastro_sem_dados_pessoais_do_criador(): void
+    {
+        $criador    = $this->criarUsuario();
+        $lider      = $this->criarUsuario();
+        $voluntario = $this->criarUsuario();
+        $hospital   = $this->criarHospital();
+
+        $visita = $this->criarVisita($hospital, $criador, '2026-06-10 10:00:00');
+        $visita->update(['lider_id' => $lider->id]);
+
+        $this->actingAs($voluntario)
+            ->get(route('visitas.index', ['mes' => '2026-06']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Visita/Index')
+                ->has('visitas', 1)
+                ->where('visitas.0.created_at', $visita->created_at->toJSON())
+                ->where('visitas.0.lider.name', $lider->name)
+                ->has('visitas.0.criado_por', fn (Assert $criadoPor) => $criadoPor
+                    ->where('id', $criador->id)
+                    ->where('name', $criador->name)
+                )
+            );
+    }
+
     public function test_usa_mes_corrente_quando_mes_nao_informado(): void
     {
         $user     = $this->criarUsuario();
