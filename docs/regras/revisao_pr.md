@@ -671,7 +671,7 @@ Não introduzir DELETE sem uma regra de negócio explícita.
 
 # 32. PRAZO DO RELATÓRIO
 
-A regra atualmente implementada/documentada utiliza **48 horas após a visita**.
+A regra atualmente implementada/documentada utiliza **dois dias corridos por data de calendário**: até 23:59:59 do segundo dia após a data local da visita (`America/Sao_Paulo`), independentemente do horário. Não são 48 horas exatas nem dias úteis.
 
 O sistema deve calcular se o relatório foi enviado fora do prazo.
 
@@ -691,7 +691,7 @@ Nunca bloquear o registro histórico somente porque o prazo passou, salvo nova d
 
 O cálculo do prazo deve ser centralizado.
 
-Não espalhar `48` como número mágico em diferentes arquivos.
+Não recalcular o prazo fora de `App\Services\Visita\Relatorio\Prazo\Service` nem espalhar a quantidade de dias como número mágico.
 
 ---
 
@@ -1724,7 +1724,7 @@ Preferir configuração/regra do domínio.
 
 Mesmo vale para:
 
-* 48 horas;
+* prazo do relatório;
 * 50%;
 * limites de dashboard;
 * antecedência de notificações.
@@ -2042,9 +2042,9 @@ Por padrão:
 
 # 107. PRAZO E NOVOS LEMBRETES
 
-A regra técnica consolidada atualmente utiliza 48 horas para identificar relatório fora do prazo.
+A regra técnica consolidada atualmente utiliza dois dias corridos (até 23:59:59 do segundo dia após a data local da visita) para identificar relatório fora do prazo. Esta regra substituiu a de 48 horas móveis.
 
-Caso uma nova task apresente prazos ou lembretes incompatíveis com 48 horas, a task deve explicitamente atualizar a regra canônica.
+Caso uma nova task apresente prazos ou lembretes incompatíveis com essa regra, a task deve explicitamente atualizar a regra canônica.
 
 O reviewer não deve combinar dois prazos incompatíveis por conta própria.
 

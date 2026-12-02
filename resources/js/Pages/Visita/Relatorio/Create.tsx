@@ -22,9 +22,10 @@ import { Service } from '@/Services/Visita/Relatorio/Service'
 interface Props {
     visita: Visita
     foraDoPrazoAviso: boolean
+    prazoEm: string
 }
 
-const Create: FC<Props> = ({ visita, foraDoPrazoAviso }) => {
+const Create: FC<Props> = ({ visita, foraDoPrazoAviso, prazoEm }) => {
     const { data, setData, transform, post, processing, errors } = useForm<DadosFormulario>({
         tipo_relatorio: '',
         ala_unidade_id: null,
@@ -82,6 +83,7 @@ const Create: FC<Props> = ({ visita, foraDoPrazoAviso }) => {
                                         data={data}
                                         errors={errors}
                                         foraDoPrazoAviso={foraDoPrazoAviso}
+                                        prazoEm={prazoEm}
                                         onFieldChange={handleFieldChange}
                                     />
                                 </form>

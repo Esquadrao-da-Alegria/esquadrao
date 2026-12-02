@@ -60,7 +60,34 @@ class HomeTest extends TestCase
                 ->where('proximas_atividades.1.id', $proximaVisita->id)
                 ->has('pendencias', 1)
                 ->where('pendencias.0.id', 'relatorio-'.$pendente->id)
-                ->where('pendencias.0.estado_prazo', 'prazo_proximo'));
+                ->where('pendencias.0.estado_prazo', 'em_prazo'));
+    }
+
+    public function test_pendencia_usa_prazo_ate_fim_do_segundo_dia_corrido(): void
+    {
+        $this->travelTo(now()->setDate(2026, 8, 9)->setTime(10, 0));
+        $cidade = $this->criarCidade();
+        $usuario = $this->criarUsuario($cidade);
+        $visita = $this->criarVisita($this->criarHospital($cidade), $usuario, now()->setDate(2026, 8, 10)->setTime(20, 0), VisitaStatus::Realizada);
+        $this->participar($visita, $usuario, TipoParticipacao::Paisana);
+
+        $this->travelTo(now()->setDate(2026, 8, 12)->setTime(8, 0));
+        $this->actingAs($usuario)->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('pendencias.0.prazo_em', now()->setDate(2026, 8, 12)->endOfDay()->toISOString())
+                ->where('pendencias.0.estado_prazo', 'em_prazo'));
+
+        $this->travelTo(now()->setDate(2026, 8, 12)->setTime(12, 0));
+        $this->actingAs($usuario)->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page->where('pendencias.0.estado_prazo', 'prazo_proximo'));
+
+        $this->travelTo(now()->setDate(2026, 8, 12)->setTime(23, 59, 59));
+        $this->actingAs($usuario)->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page->where('pendencias.0.estado_prazo', 'prazo_proximo'));
+
+        $this->travelTo(now()->setDate(2026, 8, 13)->setTime(0, 0));
+        $this->actingAs($usuario)->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page->where('pendencias.0.estado_prazo', 'atrasado'));
     }
 
     public function test_relatorio_do_grupo_remove_pendencia_de_palhaco_mas_nao_de_paisana(): void

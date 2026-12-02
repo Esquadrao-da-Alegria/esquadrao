@@ -5,7 +5,7 @@ return [
         [
             'id' => 'orientacao-relatorios',
             'titulo' => 'Relatórios de visita',
-            'mensagem' => 'Cadastre o relatório da visita em até 48 horas após o encerramento da atividade.',
+            'mensagem' => 'Cadastre o relatório da visita até as 23:59 do segundo dia corrido após a atividade.',
             'tipo' => 'visita',
             'cidade_id' => null,
             'publicado_em' => null,
