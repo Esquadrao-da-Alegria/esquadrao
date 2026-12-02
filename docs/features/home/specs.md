@@ -57,7 +57,7 @@ São exibidas somente visitas encerradas com participação confirmada e sem rel
 - relatório de paisana não resolve a pendência dos palhaços;
 - visitas canceladas e participações não confirmadas não geram pendência.
 
-O prazo é calculado com `Visita\Relatorio\Prazo\Service::HORAS`, atualmente 48 horas após o fim da visita:
+O prazo é calculado com `Visita\Relatorio\Prazo\Service::prazoEm`: até 23:59:59 do segundo dia corrido após a data local de `max(fim_em, created_at)` (mesma regra do relatório):
 
 - mais de 12 horas restantes: `em_prazo`;
 - até 12 horas restantes: `prazo_proximo`;

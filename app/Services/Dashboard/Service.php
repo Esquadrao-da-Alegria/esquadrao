@@ -17,6 +17,7 @@ class Service
         private Queries $queries,
         private MetaService $metaService,
         private AniversarianteService $aniversarianteService,
+        private PrazoService $prazoService,
     ) {}
 
     public function index(User $user, ?string $cidadeAniversariantesId = null): array
@@ -85,8 +86,8 @@ class Service
     private function pendencias(object $visitas): array
     {
         return collect($visitas)->map(function ($visita) {
-            $prazo = Carbon::parse($visita->fim_em)->addHours(PrazoService::HORAS);
-            $estado = $prazo->isPast() ? 'atrasado' : ($prazo->diffInHours(now()) <= 12 ? 'prazo_proximo' : 'em_prazo');
+            $prazo = $this->prazoService->prazoEm($visita->fim_em, $visita->created_at);
+            $estado = $prazo->isPast() ? 'atrasado' : (now()->diffInHours($prazo) <= 12 ? 'prazo_proximo' : 'em_prazo');
 
             return [
                 'id' => 'relatorio-'.$visita->id,
