@@ -240,6 +240,11 @@ class Service
         return $this->prazoService->foraDoPrazo($visita, $enviadoEm);
     }
 
+    public function calcularPrazoEm(Visita $visita): CarbonInterface
+    {
+        return $this->prazoService->prazoEm($visita->fim_em, $visita->created_at);
+    }
+
     public function pdf(Visita $visita, VisitaRelatorio $relatorio): Response
     {
         if ((int) $relatorio->visita_id !== (int) $visita->id) {

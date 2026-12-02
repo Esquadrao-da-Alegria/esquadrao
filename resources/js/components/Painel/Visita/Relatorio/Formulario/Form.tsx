@@ -7,7 +7,11 @@ import {
     painelInputClass,
     painelLabelClass,
 } from '@/lib/painelFormFieldClasses';
-import { labelTipoRelatorio, TIPOS_RELATORIO } from '@/lib/visita';
+import {
+    formatarPrazoRelatorio,
+    labelTipoRelatorio,
+    TIPOS_RELATORIO,
+} from '@/lib/visita';
 
 // TIPOS
 import type { DadosFormulario } from '@/types/relatorio';
@@ -20,6 +24,7 @@ interface Props {
     data: DadosFormulario;
     errors: RelatorioFormErrors;
     foraDoPrazoAviso: boolean;
+    prazoEm: string;
     onFieldChange: <K extends keyof DadosFormulario>(
         campo: K,
         valor: DadosFormulario[K],
@@ -31,6 +36,7 @@ const Form: FC<Props> = ({
     data,
     errors,
     foraDoPrazoAviso,
+    prazoEm,
     onFieldChange,
 }) => {
     return (
@@ -45,8 +51,8 @@ const Form: FC<Props> = ({
                 }`}
             >
                 {foraDoPrazoAviso
-                    ? 'Atenção: o prazo recomendado de 48h após o fim da visita já passou. Mesmo assim você pode salvar o relatório.'
-                    : 'Lembrete: o ideal é enviar o relatório até 48h após o fim da visita.'}
+                    ? `Atenção: o prazo para envio do relatório encerrou em ${formatarPrazoRelatorio(prazoEm)} (horário de Brasília). Mesmo assim você pode salvar o relatório.`
+                    : `Prazo para envio do relatório: até ${formatarPrazoRelatorio(prazoEm)} (horário de Brasília).`}
             </div>
 
             <div>

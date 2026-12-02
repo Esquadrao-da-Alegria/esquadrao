@@ -12,8 +12,8 @@ Um relatório atrasado conserva `fora_do_prazo = true`. Mediante justificativa, 
 |-------|-------------|
 | **VisitaRelatorio** | Registro na tabela `visitas_relatorios` — relato enviado por um usuário sobre uma visita. |
 | **Autor** | Usuário que criou o relatório (`autor_id` → `users.id`). |
-| **Prazo 48h** | Recomendação de envio até 48h após `visita.fim_em`. Aviso visual; **não bloqueia** o envio. |
-| **Fora do prazo** | `fora_do_prazo = true` quando `enviado_em > max(visita.fim_em, visita.created_at) + 48 horas`. Para visitas cadastradas retroativamente (`created_at > fim_em`), a janela de 48h conta a partir da criação no sistema. Calculado na criação; imutável na edição. |
+| **Prazo** | Dois dias corridos por data de calendário (timezone `America/Sao_Paulo`): até 23:59:59 do segundo dia após a data local de `max(visita.fim_em, visita.created_at)`, independentemente do horário. Ex.: visita segunda 09h ou 22h → prazo quarta 23:59:59; a partir de quinta 00:00 está fora do prazo. Finais de semana e feriados contam normalmente. Não são 48 horas exatas nem dias úteis. Exibido ao voluntário no formulário; **não bloqueia** o envio. |
+| **Fora do prazo** | `fora_do_prazo = true` quando `enviado_em > prazo`. Para visitas cadastradas retroativamente (`created_at > fim_em`), os dois dias contam a partir da data do cadastro no sistema. Calculado na criação; imutável na edição. |
 
 ---
 
@@ -87,8 +87,21 @@ Envelope padrão: `['sucesso' => bool, 'dados' => ..., 'erros' => []]`.
 
 ### Regras no Service
 
-- `calcularForaDoPrazo(visita, enviadoEm)` → `enviadoEm > visita.fim_em + 48h`
-- A regra de 48 horas é centralizada em `App\Services\Visita\Relatorio\Prazo\Service` e reutilizada pelo dashboard de participação.
+- `calcularForaDoPrazo(visita, enviadoEm)` → `enviadoEm > calcularPrazoEm(visita)`
+- `calcularPrazoEm(visita)` → fim do segundo dia corrido; enviado como `prazoEm` (ISO) para Create/Edit.
+- A regra é centralizada em `App\Services\Visita\Relatorio\Prazo\Service` (`DIAS = 2`, `prazoEm`, `foraDoPrazo`) e reutilizada pela visão geral (pendências) e, via `fora_do_prazo`, pelos dashboards de participação.
+
+### Correção histórica
+
+Relatórios gravados pela regra anterior (48 horas) podem estar marcados como atrasados indevidamente. A regra nova nunca é mais restritiva que a anterior, então a correção só altera `true → false`.
+
+```bash
+php artisan relatorios:recalcular-prazo --dry-run   # lista os afetados
+php artisan relatorios:recalcular-prazo             # aplica
+```
+
+- Ignora relatórios com aceite administrativo (`aceite_relatorio_fora_prazo`), preservando o ajuste manual.
+- Não altera `updated_at`; cada correção é registrada no log da aplicação com `relatorio_id`, `visita_id`, `autor_id`, `enviado_em`, `prazo_em` e valores anterior/posterior.
 - `podeEditarRelatorio(user, visita, relatorio)` → falso se visita cancelada; verdadeiro se autor; senão `podeEditarVisita`
 - `store` → bloqueia visita cancelada; define `autor_id`, `enviado_em`, `fora_do_prazo`
 - `pdf` → valida pertencimento; gera download síncrono via Spatie Laravel PDF
@@ -160,7 +173,7 @@ Pós-criar e pós-editar: redirect para `visitas.relatorios.show`.
 
 `resources/js/types/index.d.ts` — `TipoRelatorio`, `VisitaRelatorio`.
 
-Helpers em `lib/visita.ts`: `labelTipoRelatorio`, `podeEditarRelatorio`, `formatarDataHora`, `TIPOS_RELATORIO`.
+Helpers em `lib/visita.ts`: `labelTipoRelatorio`, `podeEditarRelatorio`, `formatarDataHora`, `formatarPrazoRelatorio` (sempre em horário de Brasília), `TIPOS_RELATORIO`.
 
 ### Botão Editar (client)
 
@@ -176,7 +189,9 @@ Botão desabilitado com estado local `baixando` enquanto a navegação para a ro
 
 | Arquivo | Cobertura |
 |---------|-----------|
-| `tests/Feature/Visita/Relatorio/RelatorioStoreTest.php` | Store, prazo 48h, cancelada, auth |
+| `tests/Unit/Visita/Relatorio/PrazoTest.php` | Limites 23:59:59/00:00:00, visita noturna, virada de mês/ano, fim de semana, timezone, retroativa |
+| `tests/Feature/Visita/Relatorio/RelatorioStoreTest.php` | Store, prazo de dois dias corridos, `prazoEm` no create, cancelada, auth |
+| `tests/Feature/Visita/Relatorio/RecalculoPrazoTest.php` | Comando de correção histórica |
 | `tests/Feature/Visita/Relatorio/RelatorioUpdateTest.php` | Permissões de edição |
 | `tests/Feature/Visita/Relatorio/RelatorioIndexShowTest.php` | Index/show, cancelada |
 | `tests/Feature/Visita/Relatorio/RelatorioPdfTest.php` | PDF com `Pdf::fake()` |
@@ -208,5 +223,6 @@ vendor/bin/sail artisan test --compact --filter=Relatorio
 | Quem pode criar? | Qualquer autenticado, exceto visita cancelada. |
 | Quem pode editar? | Autor ou quem `podeEditarVisita`. |
 | Visita cancelada? | Ver e PDF sim; criar/editar não. |
-| Prazo 48h bloqueia? | Não — só aviso e flag `fora_do_prazo`. |
+| Qual o prazo? | Até 23:59:59 do segundo dia corrido após a visita (horário de Brasília). |
+| Prazo bloqueia? | Não — só aviso e flag `fora_do_prazo`. |
 | PDF onde? | Gerado na request, view Blade, download síncrono. |

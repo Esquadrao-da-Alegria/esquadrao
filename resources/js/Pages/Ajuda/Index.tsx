@@ -363,7 +363,7 @@ const tutoriais: ManualItem[] = [
                 passo: 2,
                 titulo: 'Prazo de Relatórios em Visitas Retroativas',
                 descricao:
-                    'Em visitas cadastradas após a sua realização, o prazo de 48h para envio do relatório conta a partir da data e hora do cadastro da visita no sistema.',
+                    'O relatório pode ser enviado até as 23:59 do segundo dia corrido após a visita (ex.: visita na segunda, prazo até quarta às 23:59), contando finais de semana e feriados. Em visitas cadastradas após a sua realização, os dois dias contam a partir da data do cadastro da visita no sistema.',
                 dica: 'Se um relatório atrasado for aceito por um Administrador via Ajuste Administrativo, a pendência é 100% zerada e a visita é validada.',
             },
             {
