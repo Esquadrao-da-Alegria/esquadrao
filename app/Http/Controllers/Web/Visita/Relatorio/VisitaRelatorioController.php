@@ -46,6 +46,7 @@ class VisitaRelatorioController extends Controller
         return Inertia::render('Visita/Relatorio/Create', [
             'visita'            => $visita,
             'foraDoPrazoAviso'  => $this->service->calcularForaDoPrazo($visita, now()),
+            'prazoEm'           => $this->service->calcularPrazoEm($visita)->toISOString(),
         ]);
     }
 
@@ -103,6 +104,7 @@ class VisitaRelatorioController extends Controller
             'visita'           => $visita,
             'relatorio'        => $relatorio,
             'foraDoPrazoAviso' => $relatorio->fora_do_prazo,
+            'prazoEm'          => $this->service->calcularPrazoEm($visita)->toISOString(),
         ]);
     }
 

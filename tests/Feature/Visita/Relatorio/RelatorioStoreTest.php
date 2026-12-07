@@ -110,12 +110,13 @@ class RelatorioStoreTest extends TestCase
         ]);
     }
 
-    public function test_dentro_de_48h_fora_do_prazo_false(): void
+    public function test_ate_23_59_59_do_segundo_dia_fora_do_prazo_false(): void
     {
+        $this->travelTo(Carbon::parse('2026-06-15 08:00:00'));
         $autor  = $this->criarVoluntario();
-        $visita = $this->criarVisita($autor, fimEm: '2026-06-15 12:00:00');
+        $visita = $this->criarVisita($autor, inicioEm: '2026-06-15 20:00:00', fimEm: '2026-06-15 22:00:00');
 
-        $this->travelTo(Carbon::parse('2026-06-16 12:00:00'));
+        $this->travelTo(Carbon::parse('2026-06-17 23:59:59'));
 
         $this->actingAs($autor)
             ->post(route('visitas.relatorios.store', $visita), $this->payloadRelatorio())
@@ -127,13 +128,31 @@ class RelatorioStoreTest extends TestCase
         ]);
     }
 
-    public function test_apos_48h_fora_do_prazo_true_e_store_com_sucesso(): void
+    public function test_mais_de_48h_no_segundo_dia_fora_do_prazo_false(): void
+    {
+        $this->travelTo(Carbon::parse('2026-06-15 08:00:00'));
+        $autor  = $this->criarVoluntario();
+        $visita = $this->criarVisita($autor, inicioEm: '2026-06-15 09:00:00', fimEm: '2026-06-15 10:00:00');
+
+        $this->travelTo(Carbon::parse('2026-06-17 20:00:00'));
+
+        $this->actingAs($autor)
+            ->post(route('visitas.relatorios.store', $visita), $this->payloadRelatorio())
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('visitas_relatorios', [
+            'visita_id'     => $visita->id,
+            'fora_do_prazo' => false,
+        ]);
+    }
+
+    public function test_a_partir_de_00_00_do_terceiro_dia_fora_do_prazo_true_e_store_com_sucesso(): void
     {
         $this->travelTo(Carbon::parse('2026-06-15 12:00:00'));
         $autor  = $this->criarVoluntario();
         $visita = $this->criarVisita($autor, fimEm: '2026-06-15 12:00:00');
 
-        $this->travelTo(Carbon::parse('2026-06-18 13:00:00'));
+        $this->travelTo(Carbon::parse('2026-06-18 00:00:00'));
 
         $this->actingAs($autor)
             ->post(route('visitas.relatorios.store', $visita), $this->payloadRelatorio())
@@ -146,14 +165,14 @@ class RelatorioStoreTest extends TestCase
         ]);
     }
 
-    public function test_visita_retroativa_dentro_de_48h_do_cadastro_fora_do_prazo_false(): void
+    public function test_visita_retroativa_ate_segundo_dia_do_cadastro_fora_do_prazo_false(): void
     {
         $autor  = $this->criarVoluntario();
 
         $this->travelTo(Carbon::parse('2026-08-14 10:00:00'));
         $visita = $this->criarVisita($autor, inicioEm: '2026-07-15 10:00:00', fimEm: '2026-07-15 12:00:00');
 
-        $this->travelTo(Carbon::parse('2026-08-15 10:00:00'));
+        $this->travelTo(Carbon::parse('2026-08-16 23:00:00'));
 
         $this->actingAs($autor)
             ->post(route('visitas.relatorios.store', $visita), $this->payloadRelatorio())
@@ -164,6 +183,22 @@ class RelatorioStoreTest extends TestCase
             'visita_id'     => $visita->id,
             'fora_do_prazo' => false,
         ]);
+    }
+
+    public function test_create_exibe_prazo_em_do_segundo_dia(): void
+    {
+        $this->travelTo(Carbon::parse('2026-06-15 08:00:00'));
+        $autor  = $this->criarVoluntario();
+        $visita = $this->criarVisita($autor, inicioEm: '2026-06-15 20:00:00', fimEm: '2026-06-15 22:00:00');
+
+        $this->travelTo(Carbon::parse('2026-06-16 10:00:00'));
+
+        $this->actingAs($autor)
+            ->get(route('visitas.relatorios.create', $visita))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('foraDoPrazoAviso', false)
+                ->where('prazoEm', Carbon::parse('2026-06-17 23:59:59.999999')->toISOString()));
     }
 
     public function test_duas_creates_na_mesma_visita_geram_duas_linhas(): void
