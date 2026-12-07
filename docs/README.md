@@ -22,7 +22,7 @@ Este diretório contém a documentação técnica oficial, especificações de n
 | Módulo / Feature | Descrição | Arquivo de Especificação |
 |---|---|---|
 | **Visitas** | Modelo de dados, agendamento, limites de vagas, papéis, inscrição de participantes e regras de hospital. | [`docs/features/visitas/specs.md`](file:///home/bprates/Documentos/projetos/esquadrao/docs/features/visitas/specs.md) |
-| **Relatórios de Visita** | Criação, acompanhamento de prazo (48h), notificação e geração de PDF. | [`docs/features/visitas/relatorios/specs.md`](file:///home/bprates/Documentos/projetos/esquadrao/docs/features/visitas/relatorios/specs.md) |
+| **Relatórios de Visita** | Criação, acompanhamento de prazo (dois dias corridos), notificação e geração de PDF. | [`docs/features/visitas/relatorios/specs.md`](file:///home/bprates/Documentos/projetos/esquadrao/docs/features/visitas/relatorios/specs.md) |
 | **Ajustes de Contabilização** | Correções auditáveis de participação e aceite administrativo de relatórios enviados fora do prazo. | [`docs/features/visitas/ajustes-contabilizacao/specs.md`](file:///home/bprates/Documentos/projetos/esquadrao/docs/features/visitas/ajustes-contabilizacao/specs.md) |
 
 ---

@@ -350,6 +350,27 @@ class VisitaUpdateTest extends TestCase
         $this->assertSame($novoLider->id, $visita->fresh()->lider_id);
     }
 
+    public function test_edicao_preserva_data_e_responsavel_do_cadastro(): void
+    {
+        $criador       = $this->criarVoluntario();
+        $liderAnterior = $this->criarVoluntario();
+        $novoLider     = $this->criarVoluntario();
+        $visita        = $this->criarVisita($criador, liderId: $liderAnterior->id);
+        $criadaEm      = $visita->created_at->toDateTimeString();
+
+        $this->travel(2)->hours();
+
+        $this->actingAs($liderAnterior)
+            ->put(route('visitas.update', $visita), $this->payloadAtualizacao($novoLider))
+            ->assertRedirect(route('visitas.index'));
+
+        $visitaAtualizada = $visita->fresh();
+
+        $this->assertSame($novoLider->id, $visitaAtualizada->lider_id);
+        $this->assertSame($criador->id, $visitaAtualizada->criado_por_id);
+        $this->assertSame($criadaEm, $visitaAtualizada->created_at->toDateTimeString());
+    }
+
     public function test_troca_lider_reativa_participacao_cancelada(): void
     {
         $liderAnterior = $this->criarVoluntario();

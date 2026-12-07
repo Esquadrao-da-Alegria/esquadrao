@@ -364,3 +364,22 @@ export function formatarDataHora(iso: string): string {
         minute: '2-digit',
     });
 }
+
+export function formatarPrazoRelatorio(iso: string): string {
+    const data = new Date(iso);
+    const timeZone = 'America/Sao_Paulo';
+    const dia = data.toLocaleDateString('pt-BR', {
+        weekday: 'short',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone,
+    });
+    const hora = data.toLocaleTimeString('pt-BR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone,
+    });
+
+    return `${dia} às ${hora}`;
+}

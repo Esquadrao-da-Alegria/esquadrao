@@ -23,9 +23,10 @@ interface Props {
     visita: Visita
     relatorio: VisitaRelatorio
     foraDoPrazoAviso: boolean
+    prazoEm: string
 }
 
-const Edit: FC<Props> = ({ visita, relatorio, foraDoPrazoAviso }) => {
+const Edit: FC<Props> = ({ visita, relatorio, foraDoPrazoAviso, prazoEm }) => {
     const { data, setData, transform, put, processing, errors } = useForm<DadosFormulario>({
         tipo_relatorio: relatorio.tipo_relatorio,
         ala_unidade_id: relatorio.ala_unidade_id ?? null,
@@ -83,6 +84,7 @@ const Edit: FC<Props> = ({ visita, relatorio, foraDoPrazoAviso }) => {
                                         data={data}
                                         errors={errors}
                                         foraDoPrazoAviso={foraDoPrazoAviso}
+                                        prazoEm={prazoEm}
                                         onFieldChange={handleFieldChange}
                                     />
                                 </form>

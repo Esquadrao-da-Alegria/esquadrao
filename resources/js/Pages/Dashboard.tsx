@@ -1,5 +1,6 @@
 import PainelLayout from '@/layouts/PainelLayout';
 import Aniversariantes from '@/components/Painel/Dashboard/Aniversariantes/Show';
+import { formatarPrazoRelatorio } from '@/lib/visita';
 import type {
     AtividadeVisaoGeral,
     AvisoVisaoGeral,
@@ -237,8 +238,8 @@ export default function Dashboard({
                                                 >
                                                     {pendencia.estado_prazo ===
                                                     'atrasado'
-                                                        ? 'Prazo de 48 horas encerrado'
-                                                        : `Prazo: ${formatarData(pendencia.prazo_em)} às ${formatarHora(pendencia.prazo_em)}`}
+                                                        ? `Prazo encerrado em ${formatarPrazoRelatorio(pendencia.prazo_em)}`
+                                                        : `Prazo: até ${formatarPrazoRelatorio(pendencia.prazo_em)}`}
                                                 </p>
                                                 <Link
                                                     href={pendencia.acao.url}
