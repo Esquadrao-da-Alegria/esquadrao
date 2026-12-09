@@ -6,10 +6,10 @@ export interface AcompanhamentoMeta {
     hospital: string;
     ala_id: number | null;
     ala: string;
-    periodicidade: 'semanal' | 'quinzenal';
-    periodo: number;
-    titulo_periodo: string;
-    sigla_periodo: 'S' | 'Q';
+    periodicidade: 'semanal' | 'quinzenal' | 'mensal';
+    periodo: number | null;
+    titulo_periodo: string | null;
+    sigla_periodo: 'S' | 'Q' | null;
     meta_periodo: number | null;
     planejadas_periodo: number | null;
     faltam_periodo: number;
@@ -43,9 +43,9 @@ const Show: FC<Props> = ({ metas }) => {
                             <span className="block truncate font-medium">{meta.hospital}</span>
                             <span className="block truncate text-[10px] text-amber-900/45">{meta.ala}</span>
                         </span>
-                        <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 tabular-nums" title={`${meta.titulo_periodo}: faltam ${meta.faltam_periodo} visitas`}>
+                        {meta.periodicidade !== 'mensal' && <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 tabular-nums" title={`${meta.titulo_periodo}: faltam ${meta.faltam_periodo} visitas`}>
                             {meta.sigla_periodo} {meta.meta_periodo === null ? '—' : `${meta.planejadas_periodo}/${meta.meta_periodo}`}
-                        </span>
+                        </span>}
                         <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 tabular-nums" title={`No mês faltam ${meta.faltam_mes} visitas`}>
                             M {meta.planejadas_mes}/{meta.meta_mensal}
                         </span>
