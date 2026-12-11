@@ -86,7 +86,7 @@ class HospitalController extends Controller
      */
     public function update(UpdateRequest $request, string $id)
     {
-        $this->service->update($id, $request->all());
+        $this->service->update($id, $request->validated());
 
         return redirect()->route('hospitais.index');
     }

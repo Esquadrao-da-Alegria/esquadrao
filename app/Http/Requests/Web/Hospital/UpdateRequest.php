@@ -22,6 +22,7 @@ class UpdateRequest extends FormRequest
             'telefone'       => ['required', 'string', 'max:14'],
             'email'          => ['required', 'string', 'email', 'max:50'],
             'ativo'          => ['boolean'],
+            'foto'           => ['nullable', 'image'],
             'alas'           => ['nullable', 'array'],
             'alas.*.id'      => ['nullable', 'integer', 'exists:alas_hospitais,id'],
             'alas.*.nome'    => ['nullable', 'string', 'max:255'],

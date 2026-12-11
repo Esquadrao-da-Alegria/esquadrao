@@ -25,6 +25,53 @@ class MetaTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_salva_periodicidade_mensal_como_padrao_e_rejeita_distribuicao(): void
+    {
+        $cidade = $this->criarCidade('Santa Maria');
+        $user = $this->criarUsuarioComCargoCidade('coordenador_local', $cidade->id);
+        $hospital = $this->criarHospital($cidade->id);
+        $payload = [
+            'ano' => 2026, 'mes' => 6, 'meta_mensal' => 1,
+            'periodicidade' => 'mensal', 'metas_por_ala' => false,
+            'salvar_como_padrao' => true, 'metas_periodos' => [],
+        ];
+
+        $this->actingAs($user)->put(route('hospitais.metas.update', $hospital), $payload)
+            ->assertSessionHas('mensagem_sucesso');
+        $this->assertDatabaseHas('metas_mensais_hospitais', ['hospital_id' => $hospital->id, 'periodicidade' => 'mensal', 'quantidade' => 1]);
+        $this->assertDatabaseHas('metas_padrao_hospitais', ['hospital_id' => $hospital->id, 'periodicidade' => 'mensal', 'quantidade' => 1]);
+        $this->assertDatabaseMissing('metas_periodos_hospitais', ['hospital_id' => $hospital->id]);
+
+        $payload['metas_periodos'] = [['periodo' => 1, 'quantidade' => 1]];
+        $this->actingAs($user)->put(route('hospitais.metas.update', $hospital), $payload)->assertSessionHasErrors();
+        $payload['metas_periodos'] = [];
+        $payload['metas_por_ala'] = true;
+        $this->actingAs($user)->put(route('hospitais.metas.update', $hospital), $payload)->assertSessionHasErrors();
+        $this->assertDatabaseHas('metas_mensais_hospitais', ['hospital_id' => $hospital->id, 'periodicidade' => 'mensal', 'quantidade' => 1]);
+    }
+
+    public function test_troca_para_mensal_remove_distribuicao_e_permite_reconfigurar(): void
+    {
+        $cidade = $this->criarCidade('Santa Maria');
+        $user = $this->criarUsuarioComCargoCidade('coordenador_local', $cidade->id);
+        $hospital = $this->criarHospital($cidade->id);
+        $payload = ['ano' => 2026, 'mes' => 6, 'meta_mensal' => 1, 'periodicidade' => 'semanal', 'metas_por_ala' => false, 'metas_periodos' => [['periodo' => 1, 'quantidade' => 1]]];
+        $this->actingAs($user)->put(route('hospitais.metas.update', $hospital), $payload)->assertSessionHas('mensagem_sucesso');
+        $this->assertDatabaseHas('metas_periodos_hospitais', ['hospital_id' => $hospital->id, 'periodo' => 1]);
+
+        $payload['periodicidade'] = 'mensal';
+        $payload['metas_periodos'] = [];
+        $this->actingAs($user)->put(route('hospitais.metas.update', $hospital), $payload)->assertSessionHas('mensagem_sucesso');
+        $this->assertDatabaseMissing('metas_periodos_hospitais', ['hospital_id' => $hospital->id]);
+        $this->assertDatabaseMissing('metas_semanais_hospitais', ['hospital_id' => $hospital->id]);
+        $this->assertDatabaseHas('metas_mensais_hospitais', ['hospital_id' => $hospital->id, 'periodicidade' => 'mensal', 'quantidade' => 1]);
+
+        $payload['periodicidade'] = 'quinzenal';
+        $payload['metas_periodos'] = [['periodo' => 2, 'quantidade' => 1]];
+        $this->actingAs($user)->put(route('hospitais.metas.update', $hospital), $payload)->assertSessionHas('mensagem_sucesso');
+        $this->assertDatabaseHas('metas_periodos_hospitais', ['hospital_id' => $hospital->id, 'periodo' => 2, 'quantidade' => 1]);
+    }
+
     public function test_convidado_redireciona_login(): void
     {
         $hospital = $this->criarHospital($this->criarCidade('Santa Maria')->id);

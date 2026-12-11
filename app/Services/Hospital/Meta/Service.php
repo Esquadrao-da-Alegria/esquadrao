@@ -346,6 +346,10 @@ class Service
         $metasPorAla   = (bool) ($hospitalPayload['metas_por_ala'] ?? false);
         $periodicidade = $hospitalPayload['periodicidade'] ?? 'semanal';
 
+        if ($periodicidade === 'mensal' && ($metasPorAla || $metasPeriodos !== [] || ! empty($hospitalPayload['metas_semanais']))) {
+            return ["{$prefixo}: a meta mensal não permite distribuição por período ou ala."];
+        }
+
         if ($metaMensal === null && $metasPeriodos !== []) {
             return ["{$prefixo}: metas por período exigem meta mensal preenchida."];
         }
@@ -569,8 +573,8 @@ class Service
                 $metasPorAla,
             ),
             'periodicidade' => $periodicidade,
-            'metas_por_ala'  => $metasPorAla,
-            'metas_semanais' => $this->montarMetasSemanais(
+            'metas_por_ala'  => $periodicidade === 'mensal' ? false : $metasPorAla,
+            'metas_semanais' => $periodicidade === 'mensal' ? [] : $this->montarMetasSemanais(
                 $hospital,
                 $metasSemanaisHospital,
                 $contexto['realizadas'],

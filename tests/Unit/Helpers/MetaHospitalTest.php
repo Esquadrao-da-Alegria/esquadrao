@@ -7,6 +7,18 @@ use PHPUnit\Framework\TestCase;
 
 class MetaHospitalTest extends TestCase
 {
+    public function test_periodo_mensal_abrange_o_mes_inteiro_inclusive_fevereiro_bissexto(): void
+    {
+        foreach ([[2026, 2, 28], [2028, 2, 29], [2026, 8, 31]] as [$ano, $mes, $ultimoDia]) {
+            $periodos = MetaHospital::periodosDoMes($ano, $mes, 'mensal');
+            $this->assertSame(1, $periodos[0]['dia_inicio']);
+            $this->assertSame($ultimoDia, $periodos[0]['dia_fim']);
+            foreach ([1, 15, 16, $ultimoDia] as $dia) {
+                $this->assertSame(1, MetaHospital::periodoParaDia($ano, $mes, $dia, 'mensal'));
+            }
+        }
+    }
+
     public function test_calcula_semanas_alinhadas_ao_calendario_quando_mes_comeca_na_quarta(): void
     {
         $semanas = MetaHospital::semanasDoMes(2026, 4);
