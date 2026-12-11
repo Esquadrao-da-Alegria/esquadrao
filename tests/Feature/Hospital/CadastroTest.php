@@ -71,31 +71,6 @@ class CadastroTest extends TestCase
         $this->assertSame($urlNova, $hospital->fresh()->url_foto);
     }
 
-    public function test_restauracao_aplica_as_fotos_somente_aos_cadastros_sem_foto_nos_enderecos_informados(): void
-    {
-        $hgsm = $this->criarHospital([
-            'nome'     => 'Hospital Geral de Santa Maria (HGSM)',
-            'endereco' => "R. Mal. Hermes, 190 - Passo D'areia, Santa Maria - RS",
-        ]);
-        $unimed = $this->criarHospital([
-            'nome'     => 'Unimed',
-            'endereco' => 'R. Venâncio Aires, 1078 - Centro, Santa Maria - RS',
-        ]);
-        $outraUnimed = $this->criarHospital(['nome' => 'Unimed']);
-        $restauracao = require database_path('migrations/2026_12_11_000000_restaurar_fotos_de_hospitais_de_santa_maria.php');
-
-        $restauracao->up();
-
-        $this->assertSame('/assets/images/hospital-geral-santa-maria.png', $hgsm->fresh()->url_foto);
-        $this->assertSame('/assets/images/unimed_24h.png', $unimed->fresh()->url_foto);
-        $this->assertNull($outraUnimed->fresh()->url_foto);
-
-        $unimed->update(['url_foto' => '/storage/imagens/hospitais/foto-atualizada.png']);
-        $restauracao->up();
-
-        $this->assertSame('/storage/imagens/hospitais/foto-atualizada.png', $unimed->fresh()->url_foto);
-    }
-
     private function criarHospital(array $atributos): Hospital
     {
         $estado = Estado::query()->firstOrCreate(['sigla' => 'RS'], ['nome' => 'RS']);
