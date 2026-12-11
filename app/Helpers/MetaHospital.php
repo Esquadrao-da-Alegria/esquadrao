@@ -95,6 +95,14 @@ class MetaHospital
      */
     public static function periodosDoMes(int $ano, int $mes, string $periodicidade): array
     {
+        if ($periodicidade === 'mensal') {
+            $ultimoDia = Carbon::create($ano, $mes, 1)->daysInMonth;
+
+            return [
+                ['periodo' => 1, 'dia_inicio' => 1, 'dia_fim' => $ultimoDia, 'titulo' => 'Mês', 'sigla' => 'M'],
+            ];
+        }
+
         if ($periodicidade === 'quinzenal') {
             $ultimoDia = Carbon::create($ano, $mes, 1)->daysInMonth;
 

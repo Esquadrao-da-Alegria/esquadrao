@@ -56,7 +56,7 @@ interface HospitalMeta {
     alas: AlaMeta[]
     meta_mensal: number | null
     realizadas_mensal: number
-    periodicidade: 'semanal' | 'quinzenal'
+    periodicidade: 'semanal' | 'quinzenal' | 'mensal'
     metas_por_ala: boolean
     metas_semanais: MetaSemanal[]
 }
@@ -228,7 +228,7 @@ const montarMetasSemanaisVazias = (
 }
 
 const numerosPeriodos = (periodicidade: HospitalMeta['periodicidade'], semanas: number[]): number[] =>
-    periodicidade === 'quinzenal' ? [1, 2] : semanas
+    periodicidade === 'mensal' ? [] : periodicidade === 'quinzenal' ? [1, 2] : semanas
 
 const Index: FC<Props> = ({ ano, mes, semanas: semanasMes, hospitais: hospitaisIniciais, pode_editar_dados }) => {
     const { errors } = usePage<SharedData>().props
@@ -320,7 +320,7 @@ const Index: FC<Props> = ({ ano, mes, semanas: semanasMes, hospitais: hospitaisI
     ) => {
         if (hospital.periodicidade === periodicidade) return
 
-        const possuiMetas = hospital.metas_semanais.some((item) => item.meta !== null && item.meta > 0)
+        const possuiMetas = hospital.metas_semanais.some((item) => item.meta !== null)
 
         if (possuiMetas) {
             const confirmado = await toastConfirmacao(
@@ -332,6 +332,7 @@ const Index: FC<Props> = ({ ano, mes, semanas: semanasMes, hospitais: hospitaisI
 
         atualizarHospital(hospital.id, {
             periodicidade,
+            metas_por_ala: periodicidade === 'mensal' ? false : hospital.metas_por_ala,
             metas_semanais: montarMetasSemanaisVazias(
                 hospital,
                 hospital.metas_por_ala,
@@ -577,7 +578,7 @@ const Index: FC<Props> = ({ ano, mes, semanas: semanasMes, hospitais: hospitaisI
                                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                                                 <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                                     <Calendar className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                                                    {hospital.periodicidade === 'quinzenal' ? 'Metas quinzenais' : 'Metas semanais'}
+                                                    {hospital.periodicidade === 'mensal' ? 'Periodicidade' : hospital.periodicidade === 'quinzenal' ? 'Metas quinzenais' : 'Metas semanais'}
                                                 </h3>
                                             <Select
                                                 value={hospital.periodicidade}
@@ -589,9 +590,10 @@ const Index: FC<Props> = ({ ano, mes, semanas: semanasMes, hospitais: hospitaisI
                                                 <SelectContent>
                                                     <SelectItem value="semanal">Semanal</SelectItem>
                                                     <SelectItem value="quinzenal">Quinzenal</SelectItem>
+                                                    <SelectItem value="mensal">Mensal</SelectItem>
                                                 </SelectContent>
                                             </Select>
-                                            <label className="flex min-h-10 items-center gap-2 rounded-xl bg-muted/40 px-3 text-sm text-muted-foreground sm:min-h-0 sm:bg-transparent sm:px-0">
+                                            {hospital.periodicidade !== 'mensal' && <label className="flex min-h-10 items-center gap-2 rounded-xl bg-muted/40 px-3 text-sm text-muted-foreground sm:min-h-0 sm:bg-transparent sm:px-0">
                                                 <input
                                                     type="checkbox"
                                                     checked={hospital.metas_por_ala}
@@ -601,10 +603,12 @@ const Index: FC<Props> = ({ ano, mes, semanas: semanasMes, hospitais: hospitaisI
                                                     className="size-4 rounded border-input text-primary focus:ring-ring"
                                                 />
                                                 Metas por ala
-                                            </label>
+                                            </label>}
                                             </div>
 
-                                            {hospital.metas_por_ala ? (
+                                            {hospital.periodicidade === 'mensal' ? (
+                                                <p className="text-sm text-muted-foreground">A meta pode ser cumprida em qualquer dia do mês.</p>
+                                            ) : hospital.metas_por_ala ? (
                                                 <div className="space-y-2">
                                                     {hospital.alas.map((ala, indiceAla) => {
                                                         const metasDaAla = hospital.metas_semanais.filter(
@@ -789,7 +793,7 @@ const Index: FC<Props> = ({ ano, mes, semanas: semanasMes, hospitais: hospitaisI
                                                 </>
                                             )}
 
-                                            {!metaMensalPreenchida ? (
+                                            {!metaMensalPreenchida && hospital.periodicidade !== 'mensal' ? (
                                                 <p className="text-xs text-muted-foreground">
                                                     Preencha a meta mensal para habilitar as metas semanais.
                                                 </p>

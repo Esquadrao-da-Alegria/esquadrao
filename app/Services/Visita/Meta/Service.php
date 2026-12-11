@@ -208,6 +208,27 @@ class Service
     ): Collection {
         $hospital = $metaMensal->hospital;
         $periodicidade = $metaMensal->periodicidade ?? 'semanal';
+        if ($periodicidade === 'mensal') {
+            $planejadasMes = (int) $planejadas->where('hospital_id', $metaMensal->hospital_id)->sum('total');
+
+            return collect([[
+                'hospital_id' => (int) $hospital->id,
+                'hospital' => $hospital->nome,
+                'ala_id' => null,
+                'ala' => 'Todas as alas',
+                'periodicidade' => 'mensal',
+                'periodo' => null,
+                'titulo_periodo' => null,
+                'sigla_periodo' => null,
+                'meta_periodo' => null,
+                'planejadas_periodo' => null,
+                'faltam_periodo' => 0,
+                'meta_mensal' => (int) $metaMensal->quantidade,
+                'planejadas_mes' => $planejadasMes,
+                'faltam_mes' => max(0, (int) $metaMensal->quantidade - $planejadasMes),
+            ]]);
+        }
+
         $periodos = MetaHospitalHelper::periodosDoMes(
             (int) $referencia->year,
             (int) $referencia->month,

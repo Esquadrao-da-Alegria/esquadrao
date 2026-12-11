@@ -25,6 +25,51 @@ class VisitaMetaAcompanhamentoTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_meta_mensal_conta_visitas_do_mes_sem_contar_canceladas(): void
+    {
+        Carbon::setTestNow(Carbon::create(2028, 2, 15, 12));
+        $cidade = $this->criarCidade('Porto Alegre');
+        $user = $this->criarUsuario($cidade->id);
+        $hospital = $this->criarHospital($cidade, 'Hospital Central');
+        MetaMensalHospital::query()->create([
+            'hospital_id' => $hospital->id, 'ano' => 2028, 'mes' => 2,
+            'quantidade' => 4, 'periodicidade' => 'mensal',
+        ]);
+        foreach (['2028-02-01', '2028-02-15', '2028-02-16'] as $dia) {
+            $this->criarVisita($hospital, $user, $dia . ' 10:00:00', VisitaStatus::Agendada);
+        }
+        $this->criarVisita($hospital, $user, '2028-02-29 10:00:00', VisitaStatus::Cancelada);
+        $this->criarVisita($hospital, $user, '2028-03-01 10:00:00', VisitaStatus::Agendada);
+
+        $this->actingAs($user)->get(route('visitas.index', ['mes' => '2028-02', 'cidade_id' => $cidade->id]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('acompanhamentoMetas', 1)
+                ->where('acompanhamentoMetas.0.periodicidade', 'mensal')
+                ->where('acompanhamentoMetas.0.meta_periodo', null)
+                ->where('acompanhamentoMetas.0.planejadas_mes', 3)
+                ->where('acompanhamentoMetas.0.faltam_mes', 1));
+
+        $this->criarVisita($hospital, $user, '2028-02-29 12:00:00', VisitaStatus::Realizada);
+        $this->actingAs($user)->get(route('visitas.index', ['mes' => '2028-02', 'cidade_id' => $cidade->id]))
+            ->assertInertia(fn (Assert $page) => $page->has('acompanhamentoMetas', 0));
+    }
+
+    public function test_meta_mensal_zero_e_ausencia_de_meta_nao_geram_pendencias(): void
+    {
+        $cidade = $this->criarCidade('Porto Alegre');
+        $user = $this->criarUsuario($cidade->id);
+        $hospital = $this->criarHospital($cidade, 'Hospital Zero');
+        $this->criarHospital($cidade, 'Hospital Sem Meta');
+        MetaMensalHospital::query()->create([
+            'hospital_id' => $hospital->id, 'ano' => 2026, 'mes' => 9,
+            'quantidade' => 0, 'periodicidade' => 'mensal',
+        ]);
+
+        $this->actingAs($user)->get(route('visitas.index', ['mes' => '2026-09', 'cidade_id' => $cidade->id]))
+            ->assertInertia(fn (Assert $page) => $page->has('acompanhamentoMetas', 0));
+        $this->assertDatabaseHas('metas_mensais_hospitais', ['hospital_id' => $hospital->id, 'quantidade' => 0]);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

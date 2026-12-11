@@ -42,7 +42,7 @@ class UpdateRequest extends FormRequest
             'ano' => ['required', 'integer', 'min:2000', 'max:2100'],
             'mes' => ['required', 'integer', 'min:1', 'max:12'],
             'meta_mensal' => ['nullable', 'integer', 'min:0', 'max:' . MetaService::META_MENSAL_MAXIMA],
-            'periodicidade' => ['required', Rule::in(['semanal', 'quinzenal'])],
+            'periodicidade' => ['required', Rule::in(['semanal', 'quinzenal', 'mensal'])],
             'metas_por_ala' => ['required', 'boolean'],
             'salvar_como_padrao' => ['nullable', 'boolean'],
             'metas_periodos' => ['nullable', 'array'],

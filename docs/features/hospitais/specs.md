@@ -21,7 +21,7 @@ Documento de referência sobre **metas mensais com distribuição semanal ou qui
 ## Regras de negócio — Metas
 
 1. **Metas são opcionais** — hospital sem meta mensal no mês não exige configuração; não bloqueia nem libera agenda.
-2. **Periodicidade** — cada hospital/mês escolhe uma única distribuição: semanal ou quinzenal. A escolha vale igualmente para o hospital e suas alas.
+2. **Periodicidade** — cada hospital/mês escolhe semanal, quinzenal ou mensal. No modo mensal a meta é exclusiva do hospital, sem distribuição por período ou ala, e pode ser cumprida em qualquer dia do mês. Nos demais modos, a escolha vale igualmente para o hospital e suas alas.
 3. **Limites de quantidade** — meta mensal e quinzenal: máximo **10** visitas; meta semanal: máximo **5** visitas.
 4. **Meta de período exige meta mensal** — não persiste distribuição sem quantidade mensal preenchida.
 5. **Soma dos períodos = meta mensal** — quando houver distribuição, a soma de todos os períodos (e alas, se aplicável) deve ser **exatamente** igual à meta mensal.
@@ -32,6 +32,7 @@ Documento de referência sobre **metas mensais com distribuição semanal ou qui
 10. **Apoio ao agendamento** — na agenda, o progresso soma visitas realizadas e agendadas; a meta mensal considera todas as alas. Quando a meta de período é por ala, somente visitas da ala cumprem aquela meta.
 11. **Período de referência na agenda** — o acompanhamento compacto apresenta somente o período atual; para mês futuro, o primeiro com déficit; para mês passado, o último. A legenda explica `S` (semana), `Q` (quinzena) e `M` (mês), sempre como cobertas/meta.
 12. **Meta padrão futura** — ao marcar “Usar como padrão nos próximos meses”, a meta mensal e seus períodos passam a valer nos meses sem configuração própria. Sem meta mensal preenchida, o padrão existente é preservado e a interface exibe um aviso; nunca é substituído silenciosamente por zero.
+13. **Troca de periodicidade** — a interface solicita confirmação quando houver distribuição preenchida. Ao salvar a periodicidade mensal, as distribuições anteriores do mês são removidas, sem alterar visitas. A configuração mensal também pode ser salva como padrão.
 
 ---
 
