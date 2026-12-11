@@ -1,6 +1,6 @@
-# Hospitais — metas e liberação de agendas
+# Hospitais — cadastro, metas e liberação de agendas
 
-Documento de referência sobre **metas mensais com distribuição semanal ou quinzenal por hospital** e **liberação de agenda por cidade/mês** para cadastro de visitas hospitalares.
+Documento de referência sobre a **foto cadastral dos hospitais**, **metas mensais com distribuição semanal ou quinzenal por hospital** e **liberação de agenda por cidade/mês** para cadastro de visitas hospitalares.
 
 **Visitas (validação de agenda, formulário):** ver [`docs/features/visitas/specs.md`](../visitas/specs.md).
 
@@ -62,6 +62,12 @@ Shared Inertia: `eh_gestor` (via `HandleInertiaRequests`).
 Navegação: **Hospitais** lista os hospitais permitidos e abre a aba **Metas de visitas** de cada hospital. O controle de agenda fica na página **Visitas**, associado ao mês e à cidade selecionados.
 
 Administradores continuam sendo os únicos que alteram os dados cadastrais dos hospitais. Os demais gestores podem consultar a listagem para acessar metas, sem receber acesso ao formulário cadastral.
+
+---
+
+## Foto do hospital
+
+O formulário de edição exibe a foto cadastrada quando disponível. Alterar observações ou outros campos sem enviar uma nova imagem preserva a referência à foto atual. O envio de uma nova imagem válida substitui a foto cadastrada.
 
 ---
 

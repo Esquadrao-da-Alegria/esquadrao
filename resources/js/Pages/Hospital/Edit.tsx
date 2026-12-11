@@ -4,7 +4,7 @@ import FormularioRodape from '@/components/Painel/Forms/FormularioRodape/Show'
 import { index, update } from '@/routes/hospitais'
 import { toast } from 'react-toastify'
 import React from 'react'
-import { router, useForm } from '@inertiajs/react'
+import { useForm } from '@inertiajs/react'
 import { AlaHospital, Cidade, Hospital } from '@/types'
 import AbasHospital from '@/components/Painel/Hospital/Abas/Show'
 
@@ -27,14 +27,14 @@ interface CamposFormulario {
     email: string
     ativo: boolean
     foto: File | null
-    alas: AlaHospital[]
+    alas: Pick<AlaHospital, 'id' | 'nome'>[]
     observacoes?: string
 }
 
 const Edit: React.FC<Props> = ({ hospital, cidades }) => {
     const [novaAla, setNovaAla] = React.useState('')
 
-    const { data, setData, processing } = useForm<CamposFormulario>({
+    const { data, setData, post, transform, processing, errors } = useForm<CamposFormulario>({
         cidade_id: hospital.cidade_id,
         nome: hospital.nome,
         cnpj: hospital.cnpj,
@@ -47,7 +47,7 @@ const Edit: React.FC<Props> = ({ hospital, cidades }) => {
         observacoes: hospital.observacoes
     })
 
-    const handleDataChange = (campo: keyof CamposFormulario, valor: any) => {
+    const handleDataChange = <Campo extends keyof CamposFormulario>(campo: Campo, valor: CamposFormulario[Campo]) => {
 
         setData((prevData) => ({
             ...prevData,
@@ -89,7 +89,8 @@ const Edit: React.FC<Props> = ({ hospital, cidades }) => {
 
         const url = update({ hospital: hospital.id! }).url;
 
-        router.post(url, { ...data as {}, _method: 'put' })
+        transform(() => ({ ...data, _method: 'put' }))
+        post(url)
     }
 
     return (
@@ -277,6 +278,13 @@ const Edit: React.FC<Props> = ({ hospital, cidades }) => {
                                         <label htmlFor="foto" className={labelClass}>
                                             Foto
                                         </label>
+                                        {hospital.url_foto && (
+                                            <img
+                                                src={hospital.url_foto}
+                                                alt={`Foto atual de ${hospital.nome}`}
+                                                className="mb-3 size-28 rounded-xl object-cover ring-1 ring-amber-100"
+                                            />
+                                        )}
                                         <input
                                             type="file"
                                             name="foto"
@@ -285,6 +293,7 @@ const Edit: React.FC<Props> = ({ hospital, cidades }) => {
                                             onChange={handleFileChange}
                                             className={`${inputClass} file:mr-4 file:rounded-lg file:border file:border-amber-200 file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-amber-800 hover:file:bg-amber-50`}
                                         />
+                                        {errors.foto && <p className="mt-2 text-sm text-red-600">{errors.foto}</p>}
                                     </div>
 
                                     <div>
