@@ -138,9 +138,16 @@ class Service
                 }
             }
 
-            $retornoFoto = $this->salvarFoto(['foto' => $foto, 'hospital_id' => $id]);
+            if ($foto) {
+                $dadosFoto = ['foto' => $foto, 'hospital_id' => $id];
+                $retornoFoto = $this->salvarFoto($dadosFoto);
+                $dadosDatabaseFoto = ['url_foto' => $retornoFoto['dados']['url']];
+                $retorno = $this->queries->update($id, $dadosDatabaseFoto);
 
-            $this->queries->update($id, ['url_foto' => $retornoFoto['dados']['url'] ?? null]);
+                if (!$retorno['sucesso']) {
+                    throw new \RuntimeException('Não foi possível vincular a foto ao hospital.');
+                }
+            }
 
             session()->flash('mensagem_sucesso', 'Dados salvos com sucesso!');
 
@@ -197,14 +204,17 @@ class Service
             'erros'   => []
         ];
 
-        $extensao = "." . $foto->getClientOriginalExtension();
+        $extensao = "." . $foto->extension();
         $nomeFoto = "imagem-{$hospitalId}-" . uniqid() . "$extensao";
-        $caminho = "imagens/hospitais/{$nomeFoto}";
 
         /** @var \Illuminate\Filesystem\FilesystemAdapter $storage */
         $storage = Storage::disk('public');
 
-        $storage->put($caminho, file_get_contents($foto));
+        $caminho = $storage->putFileAs('imagens/hospitais', $foto, $nomeFoto);
+
+        if (!$caminho) {
+            throw new \RuntimeException('Não foi possível salvar a foto do hospital.');
+        }
 
         $url = $storage->url($caminho);
 
