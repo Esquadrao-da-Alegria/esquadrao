@@ -43,7 +43,7 @@ const Filtros: React.FC<Props> = ({
                     type="search"
                     value={busca}
                     onChange={(event) => onBuscaChange(event.target.value)}
-                    placeholder="Buscar por nome ou e-mail..."
+                    placeholder="Buscar por nome, nome artístico ou e-mail..."
                     className="h-11 w-full rounded-2xl border border-gray-200 bg-white pr-4 pl-11 text-sm text-gray-700 shadow-sm transition placeholder:text-gray-400 focus:border-amber-300 focus:ring-2 focus:ring-amber-100 focus:outline-none"
                 />
             </div>

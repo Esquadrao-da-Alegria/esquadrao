@@ -61,6 +61,12 @@ class Service
                 'status' => User::STATUS_ATIVO,
             ];
 
+            $ehArtista = $this->possuiCargoArtista($cargoIds);
+
+            if ($ehArtista && array_key_exists('nome_doutor', $dados)) {
+                $dadosVoluntario['nome_doutor'] = $dados['nome_doutor'];
+            }
+
             $retorno = $this->queries->store($dadosVoluntario);
 
             if (! $retorno['sucesso']) {
@@ -116,6 +122,12 @@ class Service
                 'nome_completo' => $dados['name'],
                 'email' => $dados['email'],
             ];
+
+            $ehArtista = $this->possuiCargoArtista($cargoIds);
+
+            if ($ehArtista && array_key_exists('nome_doutor', $dados)) {
+                $dadosVoluntario['nome_doutor'] = $dados['nome_doutor'];
+            }
 
             $retorno = $this->queries->update((string) $id, $dadosVoluntario);
 
@@ -500,5 +512,13 @@ class Service
     private function calcularExpiracaoConvite(): \Illuminate\Support\Carbon
     {
         return now()->addDays(7);
+    }
+
+    private function possuiCargoArtista(array $cargoIds): bool
+    {
+        return Cargo::query()
+            ->whereIn('id', $cargoIds)
+            ->where('slug', 'artista')
+            ->exists();
     }
 }
