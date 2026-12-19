@@ -70,6 +70,10 @@ const Cards: React.FC<Props> = ({
             {voluntarios.map((voluntario) => {
                 const statusConvite = statusMap.get(voluntario.statusKey);
                 const statusVoluntario = getStatusVoluntario(voluntario);
+                const ehArtista = (voluntario.cargos ?? []).some(
+                    (cargo) => cargo.slug === 'artista',
+                );
+                const nomeDoutor = ehArtista ? voluntario.nome_doutor : null;
 
                 return (
                     <li key={voluntario.id} className="w-full">
@@ -85,6 +89,11 @@ const Cards: React.FC<Props> = ({
                                     <h2 className="text-base leading-snug font-semibold text-amber-950 sm:text-lg">
                                         {voluntario.name}
                                     </h2>
+                                    {nomeDoutor ? (
+                                        <p className="mt-0.5 text-sm font-medium text-amber-800/70">
+                                            {nomeDoutor}
+                                        </p>
+                                    ) : null}
                                     <p className="mt-1.5 flex gap-1.5 text-sm leading-relaxed text-amber-900/50">
                                         <Mail
                                             className="mt-0.5 size-3.5 shrink-0 text-amber-700/40"

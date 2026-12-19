@@ -17,6 +17,7 @@ interface Props {
 const Create: React.FC<Props> = ({ cargos }) => {
     const { data, setData, post, processing, errors } = useForm<VoluntarioFormValues>({
         name: '',
+        nome_doutor: '',
         email: '',
         password: '',
         password_confirmation: '',

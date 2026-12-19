@@ -15,6 +15,7 @@ class StoreRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'nome_doutor' => ['nullable', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:voluntarios,email', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'cargo_ids' => ['required', 'array', 'min:1'],
@@ -26,6 +27,7 @@ class StoreRequest extends FormRequest
     {
         return [
             'name.required' => 'O nome é obrigatório.',
+            'nome_doutor.max' => 'O nome do palhaço deve ter no máximo :max caracteres.',
             'email.required' => 'O e-mail é obrigatório.',
             'email.email' => 'Informe um e-mail válido.',
             'email.unique' => 'Este e-mail já está em uso.',

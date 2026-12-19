@@ -27,7 +27,7 @@ Um voluntário pode existir antes de possuir uma conta ativa, especialmente dura
 |---|---|---|
 | `id` | obrigatória | Chave primária. |
 | `nome_completo` | obrigatória | Nome civil da pessoa. |
-| `nome_doutor` | opcional | Nome artístico usado nas ações da ONG. |
+| `nome_doutor` | opcional | Nome do palhaço (nome artístico), complementar ao nome civil. Ver [Nome do palhaço](#nome-do-palhaço). |
 | `email` | obrigatório e único | Contato institucional do voluntário. Também é usado na conta vinculada. |
 | `telefone` | opcional no banco, obrigatório na conclusão do convite | Telefone/WhatsApp formatado com DDD. |
 | `data_nascimento` | opcional no banco, obrigatória na conclusão do convite | Data de nascimento, sem aceitar data futura. |
@@ -128,7 +128,7 @@ Não introduzir `bloqueado` ou outros estados sem definir antes as regras de log
 
 ### Cadastro direto pelo administrador
 
-1. O administrador informa nome, e-mail, senha e cargos.
+1. O administrador informa nome, e-mail, senha e cargos. Com o cargo artista marcado, pode informar também o nome do palhaço.
 2. O sistema cria `voluntarios` com status ativo e data de entrada atual.
 3. Cria `users` vinculado pelo `voluntario_id`.
 4. Associa os cargos selecionados ao usuário.
@@ -148,7 +148,7 @@ Cada convite expira sete dias após sua criação ou reenvio.
 A rota pública `/convites/{token}` valida o convite. O convidado preenche:
 
 - nome completo;
-- nome do doutor, opcional;
+- nome do palhaço (nome artístico), opcional;
 - e-mail do convite, que não pode ser trocado;
 - telefone/WhatsApp;
 - data de nascimento;
@@ -158,6 +158,17 @@ A rota pública `/convites/{token}` valida o convite. O convidado preenche:
 - senha e confirmação.
 
 Na conclusão, uma transação atualiza o voluntário, define a data de entrada se ausente, ativa a conta, marca o e-mail como verificado, garante o cargo `voluntario` e marca o convite como utilizado. O usuário é direcionado ao login; não há login automático.
+
+### Nome do palhaço
+
+O nome do palhaço é uma informação a mais sobre o artista: o nome completo continua sendo a identificação principal em todas as telas. O valor fica em `voluntarios.nome_doutor`, nunca em `users`, e ninguém é obrigado a preenchê-lo.
+
+- **Edição:** o administrador vê o campo no cadastro e na edição do integrante quando o cargo artista está marcado. O próprio artista edita o seu em **Meu perfil**, sem acesso a cargos ou outros dados restritos. O convidado também pode informá-lo ao concluir o cadastro.
+- **Validação:** opcional, texto de até 255 caracteres. Espaços nas pontas são removidos, e um valor vazio limpa o campo.
+- **Preservação:** só é salvo quando o campo é enviado e a pessoa tem o cargo artista. Se o campo não vier, ou se o cargo artista for retirado, o valor salvo continua como está. Ele volta a aparecer quando a pessoa voltar a ser artista.
+- **Exibição:** aparece abaixo do nome completo na listagem de integrantes e entre parênteses, ao lado do nome, nos participantes dos detalhes da visita no calendário. Nos dois casos, só quando está preenchido e a pessoa tem o cargo artista.
+- **Busca:** a busca da listagem procura por nome completo, nome do palhaço ou e-mail, mantendo os demais filtros, a paginação e as restrições de acesso.
+- **Visibilidade:** não aparece nas páginas públicas.
 
 ### Inativação
 

@@ -257,15 +257,37 @@ const Show: FC<Props> = ({ visita, onFechar, abrirInscricao = false }) => {
                             <dd className="mt-0.5 text-gray-700">
                                 {participantesAtivos.length > 0 ? (
                                     <ul className="space-y-1">
-                                        {participantesAtivos.map((p) => (
-                                            <li key={p.id ?? p.voluntario_id}>
-                                                {p.tipo_participacao ===
-                                                'palhaco'
-                                                    ? '🎪'
-                                                    : '👔'}{' '}
-                                                {p.voluntario?.name ?? '—'}
-                                            </li>
-                                        ))}
+                                        {participantesAtivos.map((p) => {
+                                            const ehArtista = (
+                                                p.voluntario?.cargos ?? []
+                                            ).some(
+                                                (cargo) =>
+                                                    cargo.slug === 'artista',
+                                            );
+                                            const nomeDoutor = ehArtista
+                                                ? p.voluntario?.nome_doutor
+                                                : null;
+
+                                            return (
+                                                <li
+                                                    key={
+                                                        p.id ?? p.voluntario_id
+                                                    }
+                                                >
+                                                    {p.tipo_participacao ===
+                                                    'palhaco'
+                                                        ? '🎪'
+                                                        : '👔'}{' '}
+                                                    {p.voluntario?.name ?? '—'}
+                                                    {nomeDoutor ? (
+                                                        <span className="text-gray-400">
+                                                            {' '}
+                                                            ({nomeDoutor})
+                                                        </span>
+                                                    ) : null}
+                                                </li>
+                                            );
+                                        })}
                                     </ul>
                                 ) : (
                                     '—'

@@ -7,6 +7,7 @@ import React from 'react';
 
 export interface VoluntarioFormValues {
     name: string;
+    nome_doutor: string;
     email: string;
     password: string;
     password_confirmation: string;
@@ -44,6 +45,11 @@ const VoluntarioFormShow: React.FC<Props> = ({
         onFieldChange('cargo_ids', Array.from(set));
     };
 
+    const artistaSelecionado = cargos.some(
+        (cargo) =>
+            cargo.slug === 'artista' && data.cargo_ids.includes(cargo.id),
+    );
+
     return (
         <div className="space-y-6">
             <div>
@@ -65,6 +71,33 @@ const VoluntarioFormShow: React.FC<Props> = ({
                     <p className="mt-1 text-sm text-red-600">{errors.name}</p>
                 ) : null}
             </div>
+
+            {artistaSelecionado ? (
+                <div>
+                    <label
+                        htmlFor="voluntario_nome_doutor"
+                        className={painelLabelClass}
+                    >
+                        Nome do palhaço (nome artístico)
+                    </label>
+                    <input
+                        type="text"
+                        name="nome_doutor"
+                        id="voluntario_nome_doutor"
+                        placeholder="Ex: Dr. Alegria"
+                        value={data.nome_doutor}
+                        onChange={(e) =>
+                            onFieldChange('nome_doutor', e.target.value)
+                        }
+                        className={painelInputClass}
+                    />
+                    {errors.nome_doutor ? (
+                        <p className="mt-1 text-sm text-red-600">
+                            {errors.nome_doutor}
+                        </p>
+                    ) : null}
+                </div>
+            ) : null}
 
             <div>
                 <label htmlFor="voluntario_email" className={painelLabelClass}>

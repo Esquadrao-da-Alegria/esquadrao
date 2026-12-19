@@ -204,7 +204,7 @@ const Edit: FC<Props> = ({ voluntario }) => {
                                     htmlFor="nome_doutor"
                                     className={painelLabelClass}
                                 >
-                                    Nome doutor
+                                    Nome do palhaço (nome artístico)
                                 </label>
                                 <input
                                     id="nome_doutor"

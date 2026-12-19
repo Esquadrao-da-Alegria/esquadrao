@@ -2,14 +2,19 @@
 
 namespace Tests\Feature\Visita;
 
+use App\Enums\PapelNaVisita;
+use App\Enums\StatusParticipacao;
+use App\Enums\TipoParticipacao;
 use App\Enums\VisitaOrigem;
 use App\Enums\VisitaStatus;
 use App\Enums\VisitaTipo;
+use App\Models\Cargo;
 use App\Models\Cidade;
 use App\Models\Estado;
 use App\Models\Hospital;
 use App\Models\User;
 use App\Models\Visita;
+use App\Models\VisitaParticipante;
 use App\Models\Voluntario;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -111,6 +116,40 @@ class VisitaIndexTest extends TestCase
                     ->where('id', $criador->id)
                     ->where('name', $criador->name)
                 )
+            );
+    }
+
+    public function test_expoe_nome_do_palhaco_dos_participantes(): void
+    {
+        $criador  = $this->criarUsuario();
+        $hospital = $this->criarHospital();
+        $visita   = $this->criarVisita($hospital, $criador, '2026-06-10 10:00:00');
+
+        $voluntario = Voluntario::query()->create([
+            'nome_completo' => 'Maria Souza',
+            'nome_doutor'   => 'Dra. Risadinha',
+            'email'         => 'maria@teste.com',
+            'status'        => 'ativo',
+        ]);
+        $artista = User::factory()->createOne(['voluntario_id' => $voluntario->id]);
+        $artista->cargos()->attach(Cargo::create(['nome' => 'Artista', 'slug' => 'artista']));
+
+        VisitaParticipante::query()->create([
+            'visita_id'           => $visita->id,
+            'voluntario_id'       => $artista->id,
+            'tipo_participacao'   => TipoParticipacao::Palhaco->value,
+            'papel_na_visita'     => PapelNaVisita::Participante->value,
+            'status_participacao' => StatusParticipacao::Confirmado->value,
+        ]);
+
+        $this->actingAs($criador)
+            ->get(route('visitas.index', ['mes' => '2026-06']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Visita/Index')
+                ->where('visitas.0.participantes.0.voluntario.name', $artista->name)
+                ->where('visitas.0.participantes.0.voluntario.nome_doutor', 'Dra. Risadinha')
+                ->where('visitas.0.participantes.0.voluntario.cargos.0.slug', 'artista')
             );
     }
 

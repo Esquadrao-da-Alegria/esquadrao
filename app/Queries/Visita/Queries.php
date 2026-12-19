@@ -4,6 +4,7 @@ namespace App\Queries\Visita;
 
 use App\Enums\VisitaStatus;
 use App\Models\Visita;
+use App\Models\Voluntario;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -102,7 +103,13 @@ class Queries
             'criadoPor' => function (BelongsTo $relacao) {
                 $relacao->without('cargos')->select(['id', 'name']);
             },
-            'participantes.voluntario:id,name',
+            'participantes.voluntario' => function (BelongsTo $relacao) {
+                $nomeDoutor = Voluntario::query()
+                    ->select('nome_doutor')
+                    ->whereColumn('voluntarios.id', 'users.voluntario_id');
+
+                $relacao->select(['id', 'name'])->addSelect(['nome_doutor' => $nomeDoutor]);
+            },
         ]);
     }
 

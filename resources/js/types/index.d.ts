@@ -71,6 +71,7 @@ export interface VoluntarioAfastamento {
 export interface User {
     id: number;
     name: string;
+    nome_doutor?: string | null;
     email: string;
     avatar?: string;
     email_verified_at: string | null;
