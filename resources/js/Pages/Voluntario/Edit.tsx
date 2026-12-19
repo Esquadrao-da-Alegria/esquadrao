@@ -20,6 +20,7 @@ const Edit: React.FC<Props> = ({ cargos, voluntario }) => {
 
     const { data, setData, processing, errors } = useForm<VoluntarioFormValues>({
         name: voluntario.name,
+        nome_doutor: voluntario.nome_doutor ?? '',
         email: voluntario.email,
         password: '',
         password_confirmation: '',
@@ -48,6 +49,7 @@ const Edit: React.FC<Props> = ({ cargos, voluntario }) => {
 
         const payload: Record<string, unknown> = {
             name: data.name,
+            nome_doutor: data.nome_doutor,
             email: data.email,
             cargo_ids: data.cargo_ids,
         }

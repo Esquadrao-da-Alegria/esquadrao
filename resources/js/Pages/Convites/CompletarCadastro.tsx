@@ -170,7 +170,9 @@ export default function CompletarCadastro({
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="nome_doutor">Nome do doutor</Label>
+                        <Label htmlFor="nome_doutor">
+                            Nome do palhaço (nome artístico)
+                        </Label>
                         <Input
                             id="nome_doutor"
                             value={form.data.nome_doutor}

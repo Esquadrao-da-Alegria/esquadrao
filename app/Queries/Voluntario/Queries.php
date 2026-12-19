@@ -73,6 +73,7 @@ class Queries
                     $query->where(function (Builder $query) use ($valor) {
                         $query
                             ->where('nome_completo', 'like', "%{$valor}%")
+                            ->orWhere('nome_doutor', 'like', "%{$valor}%")
                             ->orWhere('email', 'like', "%{$valor}%");
                     });
 
