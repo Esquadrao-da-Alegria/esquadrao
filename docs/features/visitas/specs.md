@@ -93,6 +93,14 @@ Documento de referência sobre o modelo de **visitas** e **participantes** (insc
 
     Quando uma cidade específica está selecionada, a tela apresenta de forma compacta somente hospitais com metas ainda não contempladas. O progresso soma visitas `agendada`, `realizada`, `pendente_relatorio` e `contabilizada`, sem duplicação, e exclui canceladas e não contabilizadas. A linha informa hospital, ala, progresso do período configurado e progresso mensal. A periodicidade pode ser semanal (`S`), quinzenal (`Q`) ou mensal; no modo mensal é exibido somente `M`, com a cobertura total do hospital. Os valores são sempre visitas cobertas/meta. Apenas o período de referência é exibido: o atual no mês corrente, o primeiro com déficit em mês futuro e o último em mês passado. A consulta prioriza `metas_periodos_hospitais` e usa `metas_semanais_hospitais` somente quando o hospital/mês ainda não possui períodos na estrutura nova.
 
+18. **Cobertura mensal das metas**
+
+    A página de visitas oferece as visualizações Calendário, Lista e Cobertura; a escolha fica salva no navegador (`agenda-visitas-visualizacao`) e preserva cidade e mês. Com uma cidade específica selecionada, a Cobertura apresenta todos os hospitais ativos com meta no mês, própria ou padrão, inclusive os que já cumpriram a meta, e todos os períodos do mês, mesmo sem visitas. As visitas planejadas seguem a mesma regra do acompanhamento (agendadas, realizadas, pendentes de relatório e contabilizadas). Em "Todas as cidades", a visualização pede a seleção de uma cidade.
+
+    Cada período mostra meta, planejadas, saldo (planejadas − meta) e situação: **Sem cobertura** (meta 2, nenhuma visita), **Parcial** (meta 2, 1 visita), **Completa** (meta 2, 2 visitas) e **Acima da meta** (meta 2, 3 visitas). Meta 0 é uma meta como as outras: sem visitas fica Completa, com visitas fica Acima da meta. Período sem meta cadastrada exibe "Sem meta no período", sem situação. O resumo mensal do hospital (meta, planejadas e saldo) conta cada visita uma única vez.
+
+    Com metas por ala, cada ala com meta tem sua linha e conta apenas as visitas daquela ala; alas com visitas e sem meta, e visitas sem ala (linha "Sem ala"), aparecem sem meta para que nenhum agendamento fique oculto. No desktop, os hospitais são agrupados em blocos Semanais (linhas = semanas), Quinzenais (linhas = quinzenas) e Mensais (linha única), com um hospital por coluna, porque as quinzenas cortam semanas ao meio. No celular, cada hospital é um card com o resumo mensal e a lista de períodos. As células mostram todas as datas das visitas com a cor de ocupação do calendário; ao selecionar uma data, abre o detalhe da visita. Os selos de cobertura usam texto e formato próprios para não se confundirem com a ocupação. Cálculo: `App\Services\Visita\Meta\Cobertura\Service`, que reaproveita a busca de metas de `App\Services\Visita\Meta\Service::buscarMetasDoMes`.
+
 ---
 
 ## Modelo de dados
@@ -497,6 +505,8 @@ Página `/visitas` com calendário mensal de visitas para usuários autenticados
 | `components/Painel/Visita/Calendario/Show.tsx` | Grade mensal |
 | `components/Painel/Visita/Calendario/Detalhes/Modal/Show.tsx` | Modal de detalhes + inscrição em 2 passos |
 | `components/Painel/Visita/Calendario/ListaCompleta/Modal/Show.tsx` | Modal lista completa do dia |
+| `components/Painel/Visita/Cobertura/Show.tsx` | Visualização Cobertura — blocos por periodicidade no desktop e cards por hospital no celular |
+| `components/Painel/Visita/Cobertura/Legenda/Show.tsx` | Legenda dos selos de cobertura |
 | `lib/visita.ts` | Helpers: `contarParticipantes`, `contarParticipantesAtivos`, `usuarioJaInscrito`, `participacaoAtivaDoUsuario`, `usuarioEhLiderDaVisita`, `visitaAtingiuLimite`, `classeCardPorStatus`, `labelStatus`, `podeEditarVisita`, `labelTipo`, `extrairData`, `extrairHora` |
 | `Queries/Visita/Participante/Queries.tsx` | `fetch` POST/DELETE para `visitas.participantes.store` / `visitas.participantes.destroy` |
 | `Services/Visita/Participante/Service.tsx` | Orquestra inscrição/cancelamento, toasts e reload Inertia |
@@ -505,8 +515,8 @@ Página `/visitas` com calendário mensal de visitas para usuários autenticados
 ### Regras
 
 - Sem rota `show` — dados de detalhes em memória (props Inertia)
-- A agenda oferece as visualizações **Calendário** e **Lista**. A lista usa os mesmos dados, mês, cidade e permissões do calendário, reúne visitas e eventos por data e abre os mesmos modais de detalhes.
-- A preferência entre calendário e lista fica somente no navegador. A lista mostra hospital/ala ou local, cidade, horário, responsáveis, vagas e participantes ativos sem carregar registros adicionais por atividade; as cores comunicam visualmente a situação. Em telas pequenas, a apresentação é em blocos sem rolagem horizontal.
+- A agenda oferece as visualizações **Calendário**, **Lista** e **Cobertura** (regra 18). A lista usa os mesmos dados, mês, cidade e permissões do calendário, reúne visitas e eventos por data e abre os mesmos modais de detalhes.
+- A preferência entre calendário, lista e cobertura fica somente no navegador. A lista mostra hospital/ala ou local, cidade, horário, responsáveis, vagas e participantes ativos sem carregar registros adicionais por atividade; as cores comunicam visualmente a situação. Em telas pequenas, a apresentação é em blocos sem rolagem horizontal.
 - Para visitas agendadas, a lista oferece **Participar** a quem possui vaga e ainda não está inscrito. Ao participante inscrito que não é líder, oferece **Cancelar inscrição**, reutilizando a mesma autorização e cancelamento lógico do modal de detalhes.
 - Overflow: máximo 2 cards por dia; "+X mais" abre modal de lista completa
 - Navegação de mês via `router.visit` com Inertia (sem reload de página)

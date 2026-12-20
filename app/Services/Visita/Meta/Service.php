@@ -34,51 +34,15 @@ class Service
         $ano = (int) $referencia->year;
         $numeroMes = (int) $referencia->month;
 
-        $metasMensais = MetaMensalHospital::query()
-            ->with(['hospital:id,nome,cidade_id,ativo', 'hospital.alas:id,hospital_id,nome'])
-            ->where('ano', $ano)
-            ->where('mes', $numeroMes)
-            ->whereHas('hospital', fn ($query) => $query
-                ->where('cidade_id', $cidadeId)
-                ->where('ativo', true))
-            ->get();
-
-        $metasPadrao = MetaPadraoHospital::query()
-            ->with(['hospital:id,nome,cidade_id,ativo', 'hospital.alas:id,hospital_id,nome', 'periodos'])
-            ->whereHas('hospital', fn ($query) => $query
-                ->where('cidade_id', $cidadeId)
-                ->where('ativo', true))
-            ->whereNotIn('hospital_id', $metasMensais->pluck('hospital_id'))
-            ->get()
-            ->map(function (MetaPadraoHospital $metaPadrao) use ($ano, $numeroMes) {
-                $metaMensal = new MetaMensalHospital([
-                    'hospital_id' => $metaPadrao->hospital_id,
-                    'ano' => $ano,
-                    'mes' => $numeroMes,
-                    'quantidade' => $metaPadrao->quantidade,
-                    'periodicidade' => $metaPadrao->periodicidade,
-                ]);
-                $metaMensal->setRelation('hospital', $metaPadrao->hospital);
-                $metaMensal->setRelation('periodos_padrao', $metaPadrao->periodos);
-
-                return $metaMensal;
-            });
-
-        $metasMensais = $metasMensais->concat($metasPadrao);
+        $metas = $this->buscarMetasDoMes($cidadeId, $ano, $numeroMes);
+        $metasMensais = $metas['mensais'];
+        $metasPeriodos = $metas['periodos'];
 
         if ($metasMensais->isEmpty()) {
             return [];
         }
 
         $hospitalIds = $metasMensais->pluck('hospital_id')->all();
-        $metasPeriodos = $this->buscarMetasPeriodos($hospitalIds, $ano, $numeroMes)
-            ->concat($metasPadrao->flatMap(function (MetaMensalHospital $meta) {
-                return $meta->periodos_padrao->map(function ($periodo) use ($meta) {
-                    $periodo->hospital_id = $meta->hospital_id;
-
-                    return $periodo;
-                });
-            }));
         $planejadas = $this->buscarPlanejadas($hospitalIds, $ano, $numeroMes);
 
         return $metasMensais
@@ -92,6 +56,60 @@ class Service
             ->sortBy(fn (array $linha) => "{$linha['hospital']}|{$linha['ala']}")
             ->values()
             ->all();
+    }
+
+    /**
+     * @return array{mensais: Collection, periodos: Collection}
+     */
+    public function buscarMetasDoMes(int $cidadeId, int $ano, int $mes): array
+    {
+        $metasMensais = MetaMensalHospital::query()
+            ->with(['hospital:id,nome,cidade_id,ativo', 'hospital.alas:id,hospital_id,nome'])
+            ->where('ano', $ano)
+            ->where('mes', $mes)
+            ->whereHas('hospital', fn ($query) => $query
+                ->where('cidade_id', $cidadeId)
+                ->where('ativo', true))
+            ->get();
+
+        $metasPadrao = MetaPadraoHospital::query()
+            ->with(['hospital:id,nome,cidade_id,ativo', 'hospital.alas:id,hospital_id,nome', 'periodos'])
+            ->whereHas('hospital', fn ($query) => $query
+                ->where('cidade_id', $cidadeId)
+                ->where('ativo', true))
+            ->whereNotIn('hospital_id', $metasMensais->pluck('hospital_id'))
+            ->get()
+            ->map(function (MetaPadraoHospital $metaPadrao) use ($ano, $mes) {
+                $metaMensal = new MetaMensalHospital([
+                    'hospital_id' => $metaPadrao->hospital_id,
+                    'ano' => $ano,
+                    'mes' => $mes,
+                    'quantidade' => $metaPadrao->quantidade,
+                    'periodicidade' => $metaPadrao->periodicidade,
+                ]);
+                $metaMensal->setRelation('hospital', $metaPadrao->hospital);
+                $metaMensal->setRelation('periodos_padrao', $metaPadrao->periodos);
+
+                return $metaMensal;
+            });
+
+        $metasMensais = $metasMensais->concat($metasPadrao);
+
+        if ($metasMensais->isEmpty()) {
+            return ['mensais' => $metasMensais, 'periodos' => collect()];
+        }
+
+        $hospitalIds = $metasMensais->pluck('hospital_id')->all();
+        $metasPeriodos = $this->buscarMetasPeriodos($hospitalIds, $ano, $mes)
+            ->concat($metasPadrao->flatMap(function (MetaMensalHospital $meta) {
+                return $meta->periodos_padrao->map(function ($periodo) use ($meta) {
+                    $periodo->hospital_id = $meta->hospital_id;
+
+                    return $periodo;
+                });
+            }));
+
+        return ['mensais' => $metasMensais, 'periodos' => $metasPeriodos];
     }
 
     /**

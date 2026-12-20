@@ -12,6 +12,7 @@ use App\Models\Visita;
 use App\Services\Visita\Ajuste\Service as AjusteService;
 use App\Services\Visita\Form\Service as FormService;
 use App\Services\Visita\Meta\Service as MetaService;
+use App\Services\Visita\Meta\Cobertura\Service as CoberturaService;
 use App\Services\Visita\Service;
 use App\Services\Visita\Agenda\Liberacao\Service as LiberacaoAgendaService;
 use App\Helpers\User as UserHelper;
@@ -25,6 +26,7 @@ class VisitaController extends Controller
         private Service $service,
         private FormService $formService,
         private MetaService $metaService,
+        private CoberturaService $coberturaService,
     ) {}
 
     public function index(Request $request): \Inertia\Response
@@ -68,6 +70,7 @@ class VisitaController extends Controller
         $agendaLiberacao = null;
         $podeGerenciarAgenda = false;
         $acompanhamentoMetas = [];
+        $coberturaMetas = [];
 
         if ($cidadeId !== 'todas') {
             $referencia = Carbon::createFromFormat('!Y-m', $mes);
@@ -81,6 +84,7 @@ class VisitaController extends Controller
                 ? $liberacaoAgendaService->podeGerenciarCidade($user, (int) $cidadeId)
                 : false;
             $acompanhamentoMetas = $this->metaService->index((int) $cidadeId, $mes);
+            $coberturaMetas = $this->coberturaService->index((int) $cidadeId, $mes);
         }
 
         return Inertia::render('Visita/Index', [
@@ -95,6 +99,7 @@ class VisitaController extends Controller
             'agendaLiberacao'  => $agendaLiberacao,
             'podeGerenciarAgenda' => $podeGerenciarAgenda,
             'acompanhamentoMetas' => $acompanhamentoMetas,
+            'coberturaMetas'      => $coberturaMetas,
         ]);
     }
 

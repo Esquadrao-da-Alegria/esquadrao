@@ -22,11 +22,15 @@ import MetasCalendarioShow, {
     type AcompanhamentoMeta,
 } from '@/components/Painel/Visita/Calendario/Metas/Show';
 import CalendarioShow from '@/components/Painel/Visita/Calendario/Show';
+import CoberturaShow, {
+    type CoberturaHospital,
+} from '@/components/Painel/Visita/Cobertura/Show';
+import LegendaCoberturaShow from '@/components/Painel/Visita/Cobertura/Legenda/Show';
 import ListaAgendaShow from '@/components/Painel/Agenda/Lista/Show';
 import { Service as ParticipanteService } from '@/Services/Visita/Participante/Service';
 
 // ICONS
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Download, List, Lock, MapPin, Plus, Unlock } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Download, List, Lock, MapPin, Plus, Target, Unlock } from 'lucide-react';
 
 interface CidadeOption {
     id: number;
@@ -45,6 +49,7 @@ interface Props {
     agendaLiberacao?: { liberado: boolean; editavel: boolean } | null;
     podeGerenciarAgenda?: boolean;
     acompanhamentoMetas?: AcompanhamentoMeta[];
+    coberturaMetas?: CoberturaHospital[];
 }
 
 function nomeMes(mes: string): string {
@@ -80,6 +85,7 @@ const Index: FC<Props> = ({
     agendaLiberacao = null,
     podeGerenciarAgenda = false,
     acompanhamentoMetas = [],
+    coberturaMetas = [],
 }) => {
     const { auth } = usePage<SharedData>().props;
     const cidadeBaseUsuario =
@@ -100,11 +106,13 @@ const Index: FC<Props> = ({
     const [agendaLiberada, setAgendaLiberada] = useState(
         agendaLiberacao?.liberado ?? false,
     );
-    const [visualizacao, setVisualizacao] = useState<'calendario' | 'lista'>(() =>
-        typeof window === 'undefined' || localStorage.getItem('agenda-visitas-visualizacao') !== 'lista'
-            ? 'calendario'
-            : 'lista',
-    );
+    const [visualizacao, setVisualizacao] = useState<'calendario' | 'lista' | 'cobertura'>(() => {
+        if (typeof window === 'undefined') return 'calendario';
+
+        const salva = localStorage.getItem('agenda-visitas-visualizacao');
+
+        return salva === 'lista' || salva === 'cobertura' ? salva : 'calendario';
+    });
 
     useEffect(() => {
         setAgendaLiberada(agendaLiberacao?.liberado ?? false);
@@ -123,7 +131,7 @@ const Index: FC<Props> = ({
         });
     };
 
-    const alterarVisualizacao = (valor: 'calendario' | 'lista') => {
+    const alterarVisualizacao = (valor: 'calendario' | 'lista' | 'cobertura') => {
         setVisualizacao(valor);
         localStorage.setItem('agenda-visitas-visualizacao', valor);
     };
@@ -345,6 +353,7 @@ const Index: FC<Props> = ({
                 <div className="mb-4 inline-flex rounded-xl border border-amber-200 bg-white p-1 shadow-sm">
                     <button type="button" onClick={() => alterarVisualizacao('calendario')} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium ${visualizacao === 'calendario' ? 'bg-amber-100 text-amber-950' : 'text-amber-800'}`}><CalendarDays className="size-4" />Calendário</button>
                     <button type="button" onClick={() => alterarVisualizacao('lista')} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium ${visualizacao === 'lista' ? 'bg-amber-100 text-amber-950' : 'text-amber-800'}`}><List className="size-4" />Lista</button>
+                    <button type="button" onClick={() => alterarVisualizacao('cobertura')} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium ${visualizacao === 'cobertura' ? 'bg-amber-100 text-amber-950' : 'text-amber-800'}`}><Target className="size-4" />Cobertura</button>
                 </div>
 
                 {/* Calendário */}
@@ -352,10 +361,14 @@ const Index: FC<Props> = ({
                     <CalendarioShow visitas={visitas} eventos={eventos} mes={mes} onSelecionarVisita={setVisitaSelecionada} onSelecionarEvento={setEventoSelecionado} onAbrirListaCompleta={abrirListaCompleta} />
                     <LegendaCalendarioShow />
                     <MetasCalendarioShow metas={acompanhamentoMetas} />
-                </> : <>
+                </> : visualizacao === 'lista' ? <>
                     <ListaAgendaShow visitas={visitas} eventos={eventos} usuarioId={auth.user.id} onSelecionarVisita={setVisitaSelecionada} onSelecionarEvento={setEventoSelecionado} onParticiparVisita={abrirInscricaoDaVisita} onCancelarInscricao={cancelarInscricaoDaVisita} />
                     <LegendaCalendarioShow />
                     <MetasCalendarioShow metas={acompanhamentoMetas} />
+                </> : <>
+                    <CoberturaShow hospitais={coberturaMetas} visitas={visitas} cidadeSelecionada={cidadeId !== 'todas'} onSelecionarVisita={setVisitaSelecionada} />
+                    <LegendaCalendarioShow />
+                    <LegendaCoberturaShow />
                 </>}
             </div>
 
