@@ -296,6 +296,221 @@ class VisitaMetaAcompanhamentoTest extends TestCase
                 ->where('acompanhamentoMetas.0.meta_mensal', 2));
     }
 
+    public function test_cobertura_mostra_todos_os_periodos_do_hospital_semanal_com_meta_parcial(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 9, 2, 12));
+
+        $cidade = $this->criarCidade('Porto Alegre');
+        $user = $this->criarUsuario($cidade->id);
+        $hospital = $this->criarHospital($cidade, 'Hospital Central');
+
+        MetaMensalHospital::query()->create([
+            'hospital_id'   => $hospital->id,
+            'ano'           => 2026,
+            'mes'           => 9,
+            'quantidade'    => 6,
+            'periodicidade' => 'semanal',
+        ]);
+        foreach ([1 => 1, 2 => 2, 3 => 1, 4 => 1] as $periodo => $quantidade) {
+            MetaPeriodoHospital::query()->create([
+                'hospital_id' => $hospital->id,
+                'ano'         => 2026,
+                'mes'         => 9,
+                'periodo'     => $periodo,
+                'quantidade'  => $quantidade,
+            ]);
+        }
+        $this->criarVisita($hospital, $user, '2026-09-08 10:00:00', VisitaStatus::Agendada);
+        $this->criarVisita($hospital, $user, '2026-09-15 10:00:00', VisitaStatus::Agendada);
+        $primeiraVisitaSemana4 = $this->criarVisita($hospital, $user, '2026-09-21 10:00:00', VisitaStatus::Agendada);
+        $segundaVisitaSemana4 = $this->criarVisita($hospital, $user, '2026-09-23 10:00:00', VisitaStatus::Realizada);
+        $this->criarVisita($hospital, $user, '2026-09-24 10:00:00', VisitaStatus::Cancelada);
+
+        $this->actingAs($user)
+            ->get(route('visitas.index', ['mes' => '2026-09', 'cidade_id' => $cidade->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('coberturaMetas', 1)
+                ->where('coberturaMetas.0.hospital', 'Hospital Central')
+                ->where('coberturaMetas.0.periodicidade', 'semanal')
+                ->where('coberturaMetas.0.meta_mensal', 6)
+                ->where('coberturaMetas.0.planejadas_mes', 4)
+                ->where('coberturaMetas.0.saldo_mes', -2)
+                ->has('coberturaMetas.0.periodos', 5)
+                ->where('coberturaMetas.0.periodos.0.linhas.0.situacao', 'sem_cobertura')
+                ->where('coberturaMetas.0.periodos.0.linhas.0.saldo', -1)
+                ->where('coberturaMetas.0.periodos.1.linhas.0.situacao', 'parcial')
+                ->where('coberturaMetas.0.periodos.1.linhas.0.planejadas', 1)
+                ->where('coberturaMetas.0.periodos.2.linhas.0.situacao', 'completa')
+                ->where('coberturaMetas.0.periodos.2.linhas.0.saldo', 0)
+                ->where('coberturaMetas.0.periodos.3.titulo', 'Semana 4')
+                ->where('coberturaMetas.0.periodos.3.linhas.0.ala', 'Todas as alas')
+                ->where('coberturaMetas.0.periodos.3.linhas.0.situacao', 'acima_meta')
+                ->where('coberturaMetas.0.periodos.3.linhas.0.saldo', 1)
+                ->where('coberturaMetas.0.periodos.3.linhas.0.visita_ids', [
+                    $primeiraVisitaSemana4->id,
+                    $segundaVisitaSemana4->id,
+                ])
+                ->where('coberturaMetas.0.periodos.4.linhas.0.meta', null)
+                ->where('coberturaMetas.0.periodos.4.linhas.0.situacao', null)
+            );
+    }
+
+    public function test_cobertura_diferencia_meta_ausente_de_meta_zero_e_mostra_visitas_sem_ala(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 9, 2, 12));
+
+        $cidade = $this->criarCidade('Porto Alegre');
+        $user = $this->criarUsuario($cidade->id);
+        $hospital = $this->criarHospital($cidade, 'Hospital Central');
+        $pediatria = Ala::query()->create(['hospital_id' => $hospital->id, 'nome' => 'Pediatria']);
+        $uti = Ala::query()->create(['hospital_id' => $hospital->id, 'nome' => 'UTI']);
+
+        MetaMensalHospital::query()->create([
+            'hospital_id'   => $hospital->id,
+            'ano'           => 2026,
+            'mes'           => 9,
+            'quantidade'    => 1,
+            'periodicidade' => 'semanal',
+        ]);
+        foreach ([$uti->id => 1, $pediatria->id => 0] as $alaId => $quantidade) {
+            MetaPeriodoHospital::query()->create([
+                'hospital_id'    => $hospital->id,
+                'ala_unidade_id' => $alaId,
+                'ano'            => 2026,
+                'mes'            => 9,
+                'periodo'        => 1,
+                'quantidade'     => $quantidade,
+            ]);
+        }
+        $visitaPediatria = $this->criarVisita($hospital, $user, '2026-09-02 10:00:00', VisitaStatus::Agendada, $pediatria);
+        $visitaSemAla = $this->criarVisita($hospital, $user, '2026-09-03 10:00:00', VisitaStatus::Agendada);
+
+        $this->actingAs($user)
+            ->get(route('visitas.index', ['mes' => '2026-09', 'cidade_id' => $cidade->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('coberturaMetas.0.planejadas_mes', 2)
+                ->where('coberturaMetas.0.saldo_mes', 1)
+                ->has('coberturaMetas.0.periodos.0.linhas', 3)
+                ->where('coberturaMetas.0.periodos.0.linhas.0.ala', 'Pediatria')
+                ->where('coberturaMetas.0.periodos.0.linhas.0.meta', 0)
+                ->where('coberturaMetas.0.periodos.0.linhas.0.situacao', 'acima_meta')
+                ->where('coberturaMetas.0.periodos.0.linhas.0.visita_ids', [$visitaPediatria->id])
+                ->where('coberturaMetas.0.periodos.0.linhas.1.ala', 'UTI')
+                ->where('coberturaMetas.0.periodos.0.linhas.1.situacao', 'sem_cobertura')
+                ->where('coberturaMetas.0.periodos.0.linhas.2.ala_id', null)
+                ->where('coberturaMetas.0.periodos.0.linhas.2.ala', 'Sem ala')
+                ->where('coberturaMetas.0.periodos.0.linhas.2.meta', null)
+                ->where('coberturaMetas.0.periodos.0.linhas.2.visita_ids', [$visitaSemAla->id])
+                ->has('coberturaMetas.0.periodos.1.linhas', 1)
+                ->where('coberturaMetas.0.periodos.1.linhas.0.meta', null)
+                ->where('coberturaMetas.0.periodos.1.linhas.0.situacao', null)
+            );
+    }
+
+    public function test_cobertura_separa_quinzenas_e_meses_e_usa_meta_padrao(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 9, 2, 12));
+
+        $cidade = $this->criarCidade('Porto Alegre');
+        $user = $this->criarUsuario($cidade->id);
+        $hospitalQuinzenal = $this->criarHospital($cidade, 'Hospital Quinzenal');
+        $hospitalMensal = $this->criarHospital($cidade, 'Hospital Mensal');
+
+        MetaMensalHospital::query()->create([
+            'hospital_id'   => $hospitalQuinzenal->id,
+            'ano'           => 2026,
+            'mes'           => 9,
+            'quantidade'    => 2,
+            'periodicidade' => 'quinzenal',
+        ]);
+        foreach ([1, 2] as $periodo) {
+            MetaPeriodoHospital::query()->create([
+                'hospital_id' => $hospitalQuinzenal->id,
+                'ano'         => 2026,
+                'mes'         => 9,
+                'periodo'     => $periodo,
+                'quantidade'  => 1,
+            ]);
+        }
+        MetaPadraoHospital::query()->create([
+            'hospital_id'   => $hospitalMensal->id,
+            'quantidade'    => 3,
+            'periodicidade' => 'mensal',
+            'metas_por_ala' => false,
+        ]);
+
+        $visitaDia15 = $this->criarVisita($hospitalQuinzenal, $user, '2026-09-15 10:00:00', VisitaStatus::Agendada);
+        $visitaDia16 = $this->criarVisita($hospitalQuinzenal, $user, '2026-09-16 10:00:00', VisitaStatus::Agendada);
+        $this->criarVisita($hospitalMensal, $user, '2026-08-31 10:00:00', VisitaStatus::Realizada);
+        $visitaDia30 = $this->criarVisita($hospitalMensal, $user, '2026-09-30 10:00:00', VisitaStatus::Agendada);
+        $this->criarVisita($hospitalMensal, $user, '2026-10-01 10:00:00', VisitaStatus::Agendada);
+
+        $this->actingAs($user)
+            ->get(route('visitas.index', ['mes' => '2026-09', 'cidade_id' => $cidade->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('coberturaMetas', 2)
+                ->where('coberturaMetas.0.hospital', 'Hospital Mensal')
+                ->where('coberturaMetas.0.periodicidade', 'mensal')
+                ->where('coberturaMetas.0.meta_mensal', 3)
+                ->where('coberturaMetas.0.planejadas_mes', 1)
+                ->has('coberturaMetas.0.periodos', 1)
+                ->where('coberturaMetas.0.periodos.0.dia_inicio', 1)
+                ->where('coberturaMetas.0.periodos.0.dia_fim', 30)
+                ->where('coberturaMetas.0.periodos.0.linhas.0.meta', 3)
+                ->where('coberturaMetas.0.periodos.0.linhas.0.situacao', 'parcial')
+                ->where('coberturaMetas.0.periodos.0.linhas.0.visita_ids', [$visitaDia30->id])
+                ->where('coberturaMetas.1.hospital', 'Hospital Quinzenal')
+                ->has('coberturaMetas.1.periodos', 2)
+                ->where('coberturaMetas.1.periodos.0.dia_fim', 15)
+                ->where('coberturaMetas.1.periodos.0.linhas.0.situacao', 'completa')
+                ->where('coberturaMetas.1.periodos.0.linhas.0.visita_ids', [$visitaDia15->id])
+                ->where('coberturaMetas.1.periodos.1.dia_inicio', 16)
+                ->where('coberturaMetas.1.periodos.1.linhas.0.situacao', 'completa')
+                ->where('coberturaMetas.1.periodos.1.linhas.0.visita_ids', [$visitaDia16->id])
+            );
+    }
+
+    public function test_cobertura_mostra_somente_hospitais_com_meta_da_cidade_selecionada(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 9, 2, 12));
+
+        $cidade = $this->criarCidade('Porto Alegre');
+        $outraCidade = $this->criarCidade('Canoas');
+        $user = $this->criarUsuario($cidade->id);
+        $hospitalComMeta = $this->criarHospital($cidade, 'Hospital Com Meta');
+        $hospitalSemMeta = $this->criarHospital($cidade, 'Hospital Sem Meta');
+        $hospitalOutraCidade = $this->criarHospital($outraCidade, 'Hospital Outra Cidade');
+
+        foreach ([$hospitalComMeta, $hospitalOutraCidade] as $hospital) {
+            MetaMensalHospital::query()->create([
+                'hospital_id'   => $hospital->id,
+                'ano'           => 2026,
+                'mes'           => 9,
+                'quantidade'    => 1,
+                'periodicidade' => 'mensal',
+            ]);
+        }
+        $this->criarVisita($hospitalSemMeta, $user, '2026-09-10 10:00:00', VisitaStatus::Agendada);
+
+        $this->actingAs($user)
+            ->get(route('visitas.index', ['mes' => '2026-09', 'cidade_id' => $cidade->id]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('coberturaMetas', 1)
+                ->where('coberturaMetas.0.hospital', 'Hospital Com Meta')
+                ->where('coberturaMetas.0.periodos.0.linhas.0.situacao', 'sem_cobertura'));
+
+        $this->actingAs($user)
+            ->get(route('visitas.index', ['mes' => '2026-10', 'cidade_id' => $cidade->id]))
+            ->assertInertia(fn (Assert $page) => $page->has('coberturaMetas', 0));
+
+        $this->actingAs($user)
+            ->get(route('visitas.index', ['mes' => '2026-09', 'cidade_id' => 'todas']))
+            ->assertInertia(fn (Assert $page) => $page->has('coberturaMetas', 0));
+    }
+
     private function criarCidade(string $nome): Cidade
     {
         $estado = Estado::query()->firstOrCreate(['sigla' => 'RS'], ['nome' => 'Rio Grande do Sul']);
