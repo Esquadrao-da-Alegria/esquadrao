@@ -5,6 +5,7 @@ import { Link, useForm, usePage } from '@inertiajs/react'
 // UI
 import VisitaForm from '@/components/Painel/Visita/Formulario/Form'
 import AjusteContabilizacao from '@/components/Painel/Visita/AjusteContabilizacao'
+import CorrecaoLocalizacao from '@/components/Painel/Visita/CorrecaoLocalizacao'
 import BotaoSalvar from '@/components/Painel/Forms/BotaoSalvar/Show'
 import FormularioRodape from '@/components/Painel/Forms/FormularioRodape/Show'
 import {
@@ -23,7 +24,7 @@ import { obterCsrfHeaders } from '@/utils/form'
 
 // TIPOS
 import type { Cidade, Hospital, SharedData, User } from '@/types'
-import type { DadosFormulario, TipoParticipacao, Visita, VisitaParticipante } from '@/types/visita'
+import type { CorrecaoLocalizacaoVisita, DadosFormulario, TipoParticipacao, Visita, VisitaParticipante } from '@/types/visita'
 
 // ROTAS
 import { index, update } from '@/routes/visitas'
@@ -46,6 +47,7 @@ interface Props {
         voluntarios: Array<{ id: number; name: string }>
         relatorios_atrasados: Array<{ id: number; enviado_em: string; autor: { id: number; name: string } }>
     }
+    correcao_localizacao?: CorrecaoLocalizacaoVisita
 }
 
 const labelTipoParticipacao = (tipo: VisitaParticipante['tipo_participacao']) =>
@@ -61,7 +63,7 @@ const labelStatusParticipacao = (status: VisitaParticipante['status_participacao
     return labels[status] ?? status
 }
 
-const Edit: FC<Props> = ({ hospitais, cidades = [], lideres, meses_liberados = [], meses_liberados_por_cidade = {}, visita, ajustes_contabilizacao }) => {
+const Edit: FC<Props> = ({ hospitais, cidades = [], lideres, meses_liberados = [], meses_liberados_por_cidade = {}, visita, ajustes_contabilizacao, correcao_localizacao }) => {
     const { auth, eh_administrador } = usePage<SharedData>().props
     const { data, setData, transform, put, processing, errors } = useForm<DadosFormulario>({
         hospital_id: visita.hospital_id ?? '',
@@ -292,6 +294,10 @@ const Edit: FC<Props> = ({ hospitais, cidades = [], lideres, meses_liberados = [
                                     </div>
 
                                 </form>
+
+                                {eh_administrador && correcao_localizacao && (
+                                    <div className="mt-6"><CorrecaoLocalizacao visita={visita} hospitais={hospitais} cidades={cidades} dados={correcao_localizacao} /></div>
+                                )}
 
                                 {eh_administrador && ajustes_contabilizacao && (
                                     <div className="mt-6"><AjusteContabilizacao visitaId={visita.id!} voluntarios={ajustes_contabilizacao.voluntarios} relatorios={ajustes_contabilizacao.relatorios_atrasados} ajustes={ajustes_contabilizacao.ajustes} /></div>

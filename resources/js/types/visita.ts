@@ -37,7 +37,7 @@ export interface Visita {
     created_at?: string;
     updated_at?: string;
     hospital?: Hospital;
-    alaUnidade?: AlaHospital | null;
+    ala_unidade?: AlaHospital | null;
     criado_por?: Pick<User, 'id' | 'name'> | null;
     lider?: User | null;
     participantes?: VisitaParticipante[];
@@ -74,8 +74,32 @@ export interface VisitaRelatorio {
     created_at?: string;
     updated_at?: string;
     autor?: User;
-    alaUnidade?: AlaHospital | null;
+    ala_unidade?: AlaHospital | null;
     visita?: Visita;
+}
+
+type LocalizacaoRegistrada = {
+    hospital: { id: number; nome: string } | null;
+    ala: { id: number; nome: string } | null;
+    relatorios: { id: number; ala: { id: number; nome: string } | null }[];
+};
+
+export interface CorrecaoLocalizacaoVisita {
+    correcoes: {
+        id: number;
+        motivo: string;
+        created_at: string;
+        administrador: Pick<User, 'id' | 'name'>;
+        dados_anteriores: LocalizacaoRegistrada;
+        dados_posteriores: LocalizacaoRegistrada;
+    }[];
+    relatorios: {
+        id: number;
+        autor: string | null;
+        enviado_em: string;
+        unidades_visitadas: string | null;
+        ala: AlaHospital | null;
+    }[];
 }
 
 export type DadosFormulario = {

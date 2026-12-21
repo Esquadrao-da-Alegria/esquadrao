@@ -11,6 +11,7 @@ use App\Models\Evento;
 use App\Models\Visita;
 use App\Services\Visita\Ajuste\Service as AjusteService;
 use App\Services\Visita\Form\Service as FormService;
+use App\Services\Visita\Localizacao\Service as LocalizacaoService;
 use App\Services\Visita\Meta\Service as MetaService;
 use App\Services\Visita\Service;
 use App\Services\Visita\Agenda\Liberacao\Service as LiberacaoAgendaService;
@@ -140,7 +141,7 @@ class VisitaController extends Controller
         return redirect()->route('visitas.index');
     }
 
-    public function edit(Visita $visita, AjusteService $ajusteService): \Inertia\Response|\Illuminate\Http\RedirectResponse
+    public function edit(Visita $visita, AjusteService $ajusteService, LocalizacaoService $localizacaoService): \Inertia\Response|\Illuminate\Http\RedirectResponse
     {
         $user = usuarioAutenticado();
 
@@ -153,6 +154,11 @@ class VisitaController extends Controller
 
         if ($user->temCargo('administrador') && $visita->status === VisitaStatus::Realizada) {
             $dados['ajustes_contabilizacao'] = $ajusteService->index($visita);
+        }
+
+        if ($user->temCargo('administrador') && $localizacaoService->permiteCorrecao($visita)) {
+            $retornoLocalizacao = $localizacaoService->index($visita);
+            $dados['correcao_localizacao'] = $retornoLocalizacao['dados'];
         }
 
         return Inertia::render('Visita/Edit', $dados);

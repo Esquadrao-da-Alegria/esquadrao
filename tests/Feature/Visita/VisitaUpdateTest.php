@@ -276,6 +276,31 @@ class VisitaUpdateTest extends TestCase
         $this->assertNotSame($outroHospital->id, $visita->fresh()->hospital_id);
     }
 
+    public function test_somente_administrador_volta_visita_para_agendada(): void
+    {
+        $lider         = $this->criarVoluntario();
+        $diretor       = $this->criarUsuarioComCargo('diretor');
+        $administrador = $this->criarUsuarioComCargo('administrador');
+        $visita        = $this->criarVisita($lider, liderId: $lider->id);
+        $visita->update(['status' => VisitaStatus::Realizada->value]);
+
+        foreach ([$lider, $diretor] as $usuario) {
+            $this->actingAs($usuario)
+                ->from(route('visitas.edit', $visita))
+                ->put(route('visitas.update', $visita), $this->payloadAtualizacao($lider))
+                ->assertRedirect(route('visitas.edit', $visita))
+                ->assertSessionHasErrors('geral');
+
+            $this->assertSame(VisitaStatus::Realizada, $visita->fresh()->status);
+        }
+
+        $this->actingAs($administrador)
+            ->put(route('visitas.update', $visita), $this->payloadAtualizacao($lider))
+            ->assertRedirect(route('visitas.index'));
+
+        $this->assertSame(VisitaStatus::Agendada, $visita->fresh()->status);
+    }
+
     public function test_valida_agenda_do_destino_ao_trocar_hospital(): void
     {
         $lider = $this->criarVoluntario();

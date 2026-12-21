@@ -21,13 +21,13 @@ const ContextoVisita: FC<Props> = ({ visita }) => {
                         {visita.hospital?.nome ?? '—'}
                     </dd>
                 </div>
-                {visita.alaUnidade ? (
+                {visita.ala_unidade ? (
                     <div>
                         <dt className="text-xs font-medium text-amber-900/45 uppercase">
                             Ala / Unidade
                         </dt>
                         <dd className="mt-0.5 text-amber-900">
-                            {visita.alaUnidade.nome}
+                            {visita.ala_unidade.nome}
                         </dd>
                     </div>
                 ) : null}

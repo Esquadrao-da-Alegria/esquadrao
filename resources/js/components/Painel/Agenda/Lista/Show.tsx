@@ -108,7 +108,7 @@ const Show: FC<Props> = ({ visitas = [], eventos = [], onSelecionarVisita, onSel
                         && !usuarioEhLiderDaVisita(visita, usuarioId)
                         && participacaoAtiva?.id !== undefined;
                     const local = visita
-                        ? [visita.hospital?.nome, visita.alaUnidade?.nome].filter(Boolean).join(' · ') || 'Local não informado'
+                        ? [visita.hospital?.nome, visita.ala_unidade?.nome].filter(Boolean).join(' · ') || 'Local não informado'
                         : evento?.local || 'Local não informado';
                     const cidade = visita?.hospital?.cidade?.nome ?? evento?.cidade?.nome;
                     const titulo = visita ? `Visita ${visita.tipo}` : evento!.titulo;
