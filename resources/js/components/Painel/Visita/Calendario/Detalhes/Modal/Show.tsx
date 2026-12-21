@@ -203,13 +203,13 @@ const Show: FC<Props> = ({ visita, onFechar, abrirInscricao = false }) => {
                                     : (visita.hospital?.nome ?? '—')}
                             </dd>
                         </div>
-                        {visita.alaUnidade && (
+                        {visita.ala_unidade && (
                             <div>
                                 <dt className="text-xs font-medium text-gray-400 uppercase">
                                     Ala / Unidade
                                 </dt>
                                 <dd className="mt-0.5 text-gray-700">
-                                    {visita.alaUnidade.nome}
+                                    {visita.ala_unidade.nome}
                                 </dd>
                             </div>
                         )}

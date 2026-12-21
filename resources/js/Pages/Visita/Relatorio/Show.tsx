@@ -117,13 +117,13 @@ const Show: FC<Props> = ({ visita, relatorio, podeEditar }) => {
                         <ContextoVisita visita={visita} />
 
                         <dl className="space-y-5">
-                            {relatorio.alaUnidade ? (
+                            {relatorio.ala_unidade ? (
                                 <div>
                                     <dt className="text-xs font-medium text-amber-900/45 uppercase">
                                         Ala / Unidade
                                     </dt>
                                     <dd className="mt-1 text-sm text-amber-950">
-                                        {relatorio.alaUnidade.nome}
+                                        {relatorio.ala_unidade.nome}
                                     </dd>
                                 </div>
                             ) : null}

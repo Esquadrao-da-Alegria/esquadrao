@@ -170,6 +170,12 @@ class Service
 
             $payload     = $this->formatarDatabase($dados, 'update');
 
+            if ($this->retornaParaAgendada($visita, $payload['status']) && ! Auth::user()?->temCargo('administrador')) {
+                DB::rollBack();
+
+                return $this->erroEnvelope('Somente administradores podem voltar uma visita para Agendada.');
+            }
+
             if (! array_key_exists('hospital_id', $dados)) {
                 $payload['hospital_id'] = $visita->hospital_id;
             }
@@ -232,6 +238,11 @@ class Service
 
             return $this->erroEnvelope(formatarMensagemErro($th));
         }
+    }
+
+    private function retornaParaAgendada(Visita $visita, string $status): bool
+    {
+        return $visita->status !== VisitaStatus::Agendada && $status === VisitaStatus::Agendada->value;
     }
 
     private function validarAgendaHospitalarSeNecessario(array $payload): ?string

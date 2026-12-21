@@ -87,11 +87,22 @@ Documento de referência sobre o modelo de **visitas** e **participantes** (insc
 
 16. **Alteração completa enquanto agendada**
 
-    Líderes e gestores que já possuem autorização para editar a visita podem alterar todos os seus dados enquanto o status original for `agendada`, incluindo tipo, cidade, hospital, ala, data, horários, limite, líder e observações. A ala deve pertencer ao hospital selecionado, coordenadores locais não podem transferir a visita para fora da cidade-base e mudanças de hospital, tipo ou data repetem a validação da agenda do destino. Após a visita deixar o status `agendada`, hospital e ala permanecem bloqueados também no backend para preservar relatórios e métricas históricas.
+    Líderes e gestores que já possuem autorização para editar a visita podem alterar todos os seus dados enquanto o status original for `agendada`, incluindo tipo, cidade, hospital, ala, data, horários, limite, líder e observações. A ala deve pertencer ao hospital selecionado, coordenadores locais não podem transferir a visita para fora da cidade-base e mudanças de hospital, tipo ou data repetem a validação da agenda do destino. Após a visita deixar o status `agendada`, hospital e ala permanecem bloqueados também no backend para preservar relatórios e métricas históricas. Somente administradores podem voltar uma visita para `agendada`; para corrigir o local de uma visita já realizada, o caminho é a correção de localização (regra 18).
 
 17. **Acompanhamento de metas na agenda**
 
     Quando uma cidade específica está selecionada, a tela apresenta de forma compacta somente hospitais com metas ainda não contempladas. O progresso soma visitas `agendada`, `realizada`, `pendente_relatorio` e `contabilizada`, sem duplicação, e exclui canceladas e não contabilizadas. A linha informa hospital, ala, progresso do período configurado e progresso mensal. A periodicidade pode ser semanal (`S`), quinzenal (`Q`) ou mensal; no modo mensal é exibido somente `M`, com a cobertura total do hospital. Os valores são sempre visitas cobertas/meta. Apenas o período de referência é exibido: o atual no mês corrente, o primeiro com déficit em mês futuro e o último em mês passado. A consulta prioriza `metas_periodos_hospitais` e usa `metas_semanais_hospitais` somente quando o hospital/mês ainda não possui períodos na estrutura nova.
+
+18. **Correção administrativa de localização**
+
+    Somente o cargo `administrador` pode corrigir hospital e ala de visitas `pendente_relatorio`, `realizada`, `contabilizada` ou `nao_contabilizada`. Visitas `agendada` usam a edição comum e `cancelada` não pode ser corrigida.
+
+    - O hospital final é obrigatório e precisa estar ativo, mesmo quando só a ala muda. A ala é opcional e deve pertencer a esse hospital.
+    - Relatórios com ala de outro hospital precisam ser revisados um a um: o administrador escolhe uma ala do hospital final ou remove o vínculo. A correção é recusada se a revisão não cobrir exatamente esses relatórios. O texto livre `unidades_visitadas` é exibido como apoio e não é alterado.
+    - A correção não exige agenda do mês liberada, não muda status, participantes, liderança, horários, conteúdo, envio ou prazo dos relatórios, nem envia notificações.
+    - Motivo obrigatório (10 a 2000 caracteres). Cada correção registra administrador, data/hora e localização anterior e posterior, incluindo as alas dos relatórios revisados. O histórico não tem edição nem exclusão.
+    - Visita, relatórios e histórico são gravados na mesma transação: se algo falhar, nada é salvo.
+    - Dashboards, metas, calendário e PDF leem o local direto da visita e passam a refletir a correção, inclusive entre cidades.
 
 ---
 
@@ -135,6 +146,21 @@ Migration: `2026_06_15_000001_create_visita_participante_table.php`
 
 **Constraints:** unique `visita_participante_visita_voluntario_unique` em `(visita_id, voluntario_id)`.  
 **Índice:** `visita_participante_status_participacao_index`.
+
+### Tabela `visitas_correcoes_localizacao`
+
+Migration: `2026_12_19_000000_create_visitas_correcoes_localizacao_table.php`. Model: `VisitaCorrecaoLocalizacao`.
+
+| Coluna | Descrição |
+|--------|-----------|
+| `id` | Chave primária. |
+| `visita_id` | FK → `visitas.id` (restrictOnDelete). |
+| `administrador_id` | FK → `users.id` (restrictOnDelete). |
+| `motivo` | Texto obrigatório. |
+| `dados_anteriores`, `dados_posteriores` | JSON com `hospital` (`id`, `nome`), `ala` (`id`, `nome`) e `relatorios` revisados (`id`, `ala`). |
+| `created_at`, `updated_at` | Auditoria. |
+
+O histórico fica separado de `visitas_ajustes_contabilizacao` porque os dashboards usam aquela tabela para considerar participações e relatórios aceitos.
 
 ---
 
@@ -273,7 +299,7 @@ import type { Visita, VisitaStatus, VisitaParticipante } from '@/types';
 | `created_at` | `string` | não | Auditoria. |
 | `updated_at` | `string` | não | Auditoria. |
 | `hospital` | `Hospital` | não | Relacionamento eager-loaded. |
-| `alaUnidade` | `AlaHospital \| null` | não | Relacionamento eager-loaded (`alaUnidade()`). |
+| `ala_unidade` | `AlaHospital \| null` | não | Relacionamento eager-loaded (`alaUnidade()`). |
 | `criado_por` | `{ id, name } \| null` | não | Quem cadastrou a visita (`criadoPor()`), carregado só com `id` e `name`. |
 | `lider` | `User \| null` | não | Relacionamento eager-loaded (`lider()`). |
 | `participantes` | `VisitaParticipante[]` | não | Relacionamento eager-loaded (`participantes()`). |
@@ -380,7 +406,8 @@ VisitaParticipante::query()->create([
 | `tests/Feature/Visita/ParticipanteStoreTest.php` | Inscrição self-service, limite, duplicata, visita cancelada, voluntário ativo, reativação, auth |
 | `tests/Feature/Visita/ParticipanteDestroyTest.php` | Cancelamento lógico, auto-cancelamento, bloqueio do líder, gestor, visita errada |
 | `tests/Feature/Visita/VisitaStoreTest.php` | Create visita, validação, hospital inativo, auth |
-| `tests/Feature/Visita/VisitaUpdateTest.php` | Permissões `podeEditarVisita` (incl. coordenador_local por cidade), update, hospital imutável |
+| `tests/Feature/Visita/VisitaUpdateTest.php` | Permissões `podeEditarVisita` (incl. coordenador_local por cidade), update, hospital imutável, volta para `agendada` restrita a administrador |
+| `tests/Feature/Visita/CorrecaoLocalizacaoTest.php` | Correção de localização: autorização, status, validações, revisão de relatórios, agenda fechada, auditoria, rollback e reflexo em dashboards, metas, calendário e PDF |
 
 ```bash
 vendor/bin/sail artisan test --compact tests/Unit/Visita tests/Feature/Visita
@@ -399,6 +426,7 @@ Grupo `visitas.` (middleware `auth` + `verified`):
 | POST | `/visitas` | `VisitaController@store` | `visitas.store` |
 | GET | `/visitas/{visita}/edit` | `VisitaController@edit` | `visitas.edit` |
 | PUT | `/visitas/{visita}` | `VisitaController@update` | `visitas.update` |
+| POST | `/visitas/{visita}/correcoes-localizacao` (middleware `administrador`) | `Localizacao\Controller@store` | `visitas.correcoes-localizacao.store` |
 | POST | `/visitas/{visita}/participantes` | `VisitaParticipanteController@store` | `visitas.participantes.store` |
 | DELETE | `/visitas/{visita}/participantes/{participante}` | `VisitaParticipanteController@destroy` | `visitas.participantes.destroy` |
 
@@ -409,6 +437,8 @@ Camadas index: `VisitaController` → `Visita\Service` → `Visita\Queries`
 Camadas create/edit: `VisitaController` → `Visita\Form\Service` (props Inertia) + `Visita\Service` (store/update)
 
 Camadas participantes: `VisitaParticipanteController` → `Visita\Participante\Service` → `Visita\Participante\Queries`
+
+Camadas correção de localização: `Localizacao\Controller` → `Visita\Localizacao\Service` → `Visita\Localizacao\Queries`
 
 ### Logs de erro (`Visita\Service`)
 
@@ -446,19 +476,20 @@ Sem permissão em `edit`/`update`: redirect `/visitas` + flash `mensagem_erro`.
 | `Pages/Visita/Create.tsx` | Cadastro — título "Cadastrar visita" |
 | `Pages/Visita/Edit.tsx` | Edição — título "Alterar visita" |
 | `components/Painel/Visita/Formulario/Form.tsx` | Campos compartilhados (create + edit) |
+| `components/Painel/Visita/CorrecaoLocalizacao.tsx` | Correção de localização e histórico (somente administrador) |
 | `lib/visita.ts` | `podeEditarVisita`, `labelTipo`, `extrairData`, `extrairHora`, `hojeLocal`, `dataPermitidaVisitaHospital`, `intervaloDatasLiberadas`, `VISITA_TIPOS`, `VISITA_STATUS` |
 
 ### Campos
 
 | Campo | Create | Edit |
 |-------|--------|------|
-| Hospital | select (ativos) | select **disabled** |
-| Ala / Unidade | select opcional; limpa ao trocar hospital | select **disabled** |
+| Hospital | select (ativos) | select enquanto `agendada`; depois **disabled** |
+| Ala / Unidade | select opcional; limpa ao trocar hospital | select enquanto `agendada`; depois **disabled** |
 | Data | tipo `hospital`: selects mês + dia (`meses_liberados`); submit `data` `YYYY-MM-DD` | tipo `hospital`: mês + dia; outros tipos: `date` |
 | Horário início / fim | time; vazios no create | time |
 | Tipo | select; default `hospital` | select |
 | Líder | select; default = user logado | select |
-| Status | oculto (backend: `agendada`) | select (6 valores) |
+| Status | oculto (backend: `agendada`) | select (6 valores); `agendada` oculta para não administradores depois que a visita sai desse status |
 | Observações | textarea opcional | textarea |
 
 ### Regras create
@@ -472,7 +503,7 @@ Sem permissão em `edit`/`update`: redirect `/visitas` + flash `mensagem_erro`.
 
 ### Regras edit
 
-- `UpdateRequest` não aceita `hospital_id` nem `ala_unidade_id` — imutáveis.
+- `hospital_id` e `ala_unidade_id` só mudam enquanto a visita está `agendada` (regra 16); depois, apenas pela correção de localização (regra 18).
 - `Visita\Form\Service` inclui hospital atual mesmo se inativo.
 - Horários extraídos via `extrairData`/`extrairHora` (slice na string ISO, sem `Date` no browser).
 - Pós-salvar: redirect `/visitas` + flash `mensagem_sucesso`.

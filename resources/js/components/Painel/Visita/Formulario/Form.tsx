@@ -60,7 +60,7 @@ const Form: FC<Props> = ({
     statusOriginal,
     onCampoChange,
 }) => {
-    const { auth } = usePage<SharedData>().props
+    const { auth, eh_administrador } = usePage<SharedData>().props
     const userCidadeId = (auth?.user?.cidade_base_id ?? auth?.user?.voluntario?.cidade_base_id ?? '') as number | ''
 
     const hospitalSelecionado = useMemo(() => {
@@ -95,6 +95,9 @@ const Form: FC<Props> = ({
     const exigeHospital = data.tipo === 'hospital' || data.tipo === 'residencia'
     const restringeAgendaHospital = data.tipo === 'hospital'
     const podeAlterarEstrutura = mode === 'create' || statusOriginal === 'agendada'
+    const statusDisponiveis = VISITA_STATUS.filter(
+        (status) => status !== 'agendada' || statusOriginal === 'agendada' || eh_administrador,
+    )
     const mesesLiberadosCidade = cidadeFiltroId
         ? (meses_liberados_por_cidade[Number(cidadeFiltroId)] ?? meses_liberados)
         : meses_liberados
@@ -439,7 +442,7 @@ const Form: FC<Props> = ({
                             <SelectValue placeholder="Selecione..." />
                         </SelectTrigger>
                         <SelectContent>
-                            {VISITA_STATUS.map((s) => (
+                            {statusDisponiveis.map((s) => (
                                 <SelectItem key={s} value={s}>
                                     {labelStatus(s)}
                                 </SelectItem>

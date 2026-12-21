@@ -27,6 +27,7 @@ use App\Http\Controllers\Web\OndeAtuamosController;
 use App\Http\Controllers\Web\PatrocinadorController;
 use App\Http\Controllers\Web\Visita\Agenda\Liberacao\Controller as VisitaAgendaLiberacaoController;
 use App\Http\Controllers\Web\Visita\Ajuste\Controller as VisitaAjusteController;
+use App\Http\Controllers\Web\Visita\Localizacao\Controller as VisitaLocalizacaoController;
 use App\Http\Controllers\Web\Visita\Participante\VisitaParticipanteController;
 use App\Http\Controllers\Web\Visita\Relatorio\VisitaRelatorioController;
 use App\Http\Controllers\Web\Visita\VisitaController;
@@ -186,6 +187,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::middleware('administrador')->prefix('{visita}/ajustes-contabilizacao')->name('ajustes-contabilizacao.')->group(function () {
             Route::post('/', [VisitaAjusteController::class, 'store'])->name('store');
+        });
+
+        Route::middleware('administrador')->prefix('{visita}/correcoes-localizacao')->name('correcoes-localizacao.')->group(function () {
+            Route::post('/', [VisitaLocalizacaoController::class, 'store'])->name('store');
         });
 
         Route::prefix('{visita}/relatorios')->scopeBindings()->name('relatorios.')->group(function () {
